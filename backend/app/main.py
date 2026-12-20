@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
 
 from app.api.v1 import admin, ai, analytics, auth, farms, finance, health, inventory, iot, marketplace, operations
-from app.api.v1 import jobs, owner_dashboard, platform, worker_dashboard, workforce
+from app.api.v1 import jobs, owner_dashboard, platform, vet, worker_dashboard, workforce
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.db.session import SessionLocal, engine
@@ -69,7 +69,7 @@ async def security_headers(request: Request, call_next):
 
 api = APIRouter(prefix=settings.API_PREFIX)
 for module in (auth, farms, operations, health, workforce, inventory, finance, analytics, owner_dashboard,
-               worker_dashboard, jobs, ai, iot, marketplace, platform, admin):
+               worker_dashboard, jobs, vet, ai, iot, marketplace, platform, admin):
     api.include_router(module.router)
 
 

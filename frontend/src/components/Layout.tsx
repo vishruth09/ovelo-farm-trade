@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell, Briefcase, Building2, CirclePlus, HardHat, House, Inbox, IndianRupee, LayoutDashboard, LineChart, ListChecks,
+  BadgeCheck, Bell, Briefcase, Link2, Building2, CirclePlus, HardHat, House, Inbox, IndianRupee, LayoutDashboard, LineChart, ListChecks,
   Menu, Package, PanelLeftClose, PanelLeftOpen, Radio, Receipt, ShieldCheck, ShoppingBasket, ShoppingCart,
   Stethoscope, Store, User, UserPlus, Wrench, X, type LucideIcon,
 } from "lucide-react";
@@ -31,7 +31,20 @@ function useNav(): { section: string; items: NavItem[] }[] {
   const { farm } = useFarm();
   const caps = farmCaps(farm);
   const sections: { section: string; items: NavItem[] }[] = [];
-  if (isFarmUser(user)) {
+  // Acting as a veterinarian: on a farm where my role is vet, or with no farm of my own yet.
+  const vetMode = hasRole("veterinarian") && (farm ? caps.vet : !hasRole("farm_owner") && !hasRole("worker") && !hasRole("farm_manager"));
+  if (vetMode) {
+    sections.push({ section: t("vw.nav.workspace"), items: [
+      { to: "/", icon: LayoutDashboard, label: t("nav.dashboard"), primary: true },
+      { to: "/vet/farms", icon: Building2, label: t("vw.myFarms"), primary: true },
+      { to: "/vet/connections", icon: Link2, label: t("vw.connections"), primary: true },
+    ] });
+    if (farm) {
+      sections.push({ section: t("vw.nav.clinical"), items: [{ to: "/health", icon: Stethoscope, label: t("vw.nav.health") }, { to: "/farm", icon: House, label: t("vw.nav.flocks") }] });
+      sections.push({ section: t("vw.nav.surveillance"), items: [{ to: "/alerts", icon: Bell, label: t("vw.nav.alerts"), primary: true }] });
+    }
+    sections.push({ section: t("vw.nav.account"), items: [{ to: "/vet/profile", icon: BadgeCheck, label: t("vw.profileTitle") }] });
+  } else if (isFarmUser(user)) {
     const daily: NavItem[] = [];
     if (caps.worker) daily.push({ to: "/", icon: House, label: t("nav.today"), primary: true });
     else if (caps.vet && !caps.manage) daily.push({ to: "/", icon: Stethoscope, label: t("nav.vetHome"), primary: true });
@@ -50,6 +63,7 @@ function useNav(): { section: string; items: NavItem[] }[] {
       if (caps.ops) farmOps.push({ to: "/maintenance", icon: Wrench, label: t("nav.maintenance") });
       if (caps.manage) farmOps.push({ to: "/inventory", icon: Package, label: t("nav.inventory") });
       if (caps.manage) farmOps.push({ to: "/workers", icon: HardHat, label: t("nav.workers") });
+      if (caps.owner) farmOps.push({ to: "/farm/vets", icon: Stethoscope, label: t("vw.ownerTitle") });
       if (caps.manage) farmOps.push({ to: "/hiring", icon: UserPlus, label: t("nav.hiring") });
       if (caps.manage) farmOps.push({ to: "/sensors", icon: Radio, label: t("nav.sensors") });
       if (caps.finance) business.push({ to: "/finance", icon: IndianRupee, label: t("nav.finance") });

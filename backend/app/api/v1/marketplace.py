@@ -688,6 +688,8 @@ class VerificationIn(BaseModel):
 
 @router.post("/verifications", status_code=201)
 def request_verification(body: VerificationIn, user: CurrentUser, db: DB):
+    if body.verification_type == "veterinarian":
+        raise DomainError("Veterinarian credentials are reviewed from your veterinarian profile (Profile & verification)")
     if body.verification_type == "farm":
         if not body.farm_id:
             raise DomainError("Choose the farm to verify")

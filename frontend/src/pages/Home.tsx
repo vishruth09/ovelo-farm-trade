@@ -12,6 +12,7 @@ import { WorkerHome } from "./WorkerDashboard";
 import { BatchCountdown, KpiPreview, ListForSaleButton, OwnerExtraCards, SetupChecklist, type Outlook } from "./OwnerExtras";
 import { HiringCard } from "./Jobs";
 import { RoleGreeting } from "../components/RoleBadge";
+import { VetHome } from "./Vet";
 import { QuickActions } from "../components/QuickActions";
 import { BrandLogo } from "../components/Brand";
 import { Bell, Bird, Briefcase, ClipboardList, Droplets, UserRound, HeartPulse, IndianRupee, ListChecks, Radio, Stethoscope, Users, Wheat, Wrench } from "lucide-react";
@@ -291,100 +292,6 @@ function WorkerWaiting() {
           <UserRound size={18} aria-hidden /> <Link to="/jobs/profile">{t("workerWait.profile")}</Link>
         </p>
       </Card>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ veterinarian */
-
-interface VetDash {
-  empty: boolean;
-  farms: { id: number; name: string }[];
-  batches: { id: number; farm_id: number; code: string; shed: string; age_days: number; live_birds: number; mortality_today: number; mortality_7d: number; mortality_pct: string }[];
-  open_health: { id: number; farm_id: number; shed: string; observed_on: string; severity: string; status: string; observations: string; symptoms: string | null }[];
-  followups: { id: number; farm_id: number; follow_up_date: string; overdue: boolean; findings: string }[];
-}
-
-function VetHome() {
-  const t = useT();
-  const { data, isLoading, error, refetch } = useQuery({ queryKey: ["vet-dashboard"], queryFn: () => get<VetDash>("/dashboard/veterinarian") });
-  const farmName = (id: number) => data?.farms.find((f) => f.id === id)?.name || "";
-  if (isLoading) return <Loading />;
-  if (error) return <ErrorBox error={error} onRetry={refetch} />;
-  if (!data || data.empty)
-    return (
-      <>
-        <PageHeader title={t("vet.title")} />
-        <EmptyState icon="🩺" title={t("empty.vetFarms")} body={t("empty.vetFarmsBody")} action={<LinkButton to="/profile">{t("vet.requestVerification")}</LinkButton>} />
-      </>
-    );
-  return (
-    <>
-      <PageHeader title={t("vet.title")} subtitle={t("vet.subtitle", { n: data.farms.length })} actions={<LinkButton to="/health?new=vet">{t("vet.addVisit")}</LinkButton>} />
-      <div className="grid-2">
-        <Card title={t("vet.openHealth")}>
-          {data.open_health.length === 0 ? (
-            <EmptyState icon="✅" title={t("empty.health")} />
-          ) : (
-            <ul className="plain-list">
-              {data.open_health.map((h) => (
-                <li key={h.id}>
-                  <PriorityBadge p={h.severity} /> <strong>{farmName(h.farm_id)} · {h.shed}</strong> — {h.observations}
-                  <small className="muted"> ({fmt.date(h.observed_on)})</small>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card title={t("vet.followups")}>
-          {data.followups.length === 0 ? (
-            <EmptyState icon="📅" title={t("empty.followups")} />
-          ) : (
-            <ul className="plain-list">
-              {data.followups.map((f) => (
-                <li key={f.id}>
-                  {f.overdue ? <Badge tone="bad">{t("common.overdue")}</Badge> : <Badge tone="warn">{fmt.date(f.follow_up_date)}</Badge>} <strong>{farmName(f.farm_id)}</strong> — {f.findings}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-      <Card title={t("vet.batches")} tag={<DataTag kind="actual" />}>
-        {data.batches.length === 0 ? (
-          <EmptyState icon="🐣" title={t("empty.batches")} />
-        ) : (
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("nav.farm")}</th>
-                  <th>{t("batch.code")}</th>
-                  <th className="num">{t("batch.age")}</th>
-                  <th className="num">{t("stat.liveBirds")}</th>
-                  <th className="num">{t("stat.mortalityToday")}</th>
-                  <th className="num">{t("stat.mortality7d")}</th>
-                  <th className="num">{t("stat.mortalityPct")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.batches.map((b) => (
-                  <tr key={b.id}>
-                    <td data-label={t("nav.farm")}>{farmName(b.farm_id)} · {b.shed}</td>
-                    <td data-label={t("batch.code")}>{b.code}</td>
-                    <td className="num" data-label={t("batch.age")}>{b.age_days}</td>
-                    <td className="num" data-label={t("stat.liveBirds")}>{fmt.int(b.live_birds)}</td>
-                    <td className="num" data-label={t("stat.mortalityToday")}>{fmt.int(b.mortality_today)}</td>
-                    <td className="num" data-label={t("stat.mortality7d")}>{fmt.int(b.mortality_7d)}</td>
-                    <td className="num" data-label={t("stat.mortalityPct")}>{fmt.pct(b.mortality_pct)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-      <p className="muted small">{t("vet.aiNote")}</p>
     </>
   );
 }

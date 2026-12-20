@@ -34,6 +34,10 @@ const MyApplicationsPage = lazy(() => import("./pages/Jobs").then((m) => ({ defa
 const InvitesPage = lazy(() => import("./pages/Jobs").then((m) => ({ default: m.InvitesPage })));
 const WorkerProfilePage = lazy(() => import("./pages/Jobs").then((m) => ({ default: m.WorkerProfilePage })));
 const HiringPage = lazy(() => import("./pages/Jobs").then((m) => ({ default: m.HiringPage })));
+const VetFarmsPage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.VetFarmsPage })));
+const VetConnectionsPage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.VetConnectionsPage })));
+const VetProfilePage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.VetProfilePage })));
+const FarmVetsPage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.FarmVetsPage })));
 const AdminPage = lazy(() => import("./pages/Admin").then((m) => ({ default: m.AdminPage })));
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -90,6 +94,10 @@ export default function App() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="sync" element={<SyncPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="vet/farms" element={<RequireRole roles={["veterinarian"]}><VetFarmsPage /></RequireRole>} />
+          <Route path="vet/connections" element={<RequireRole roles={["veterinarian"]}><VetConnectionsPage /></RequireRole>} />
+          <Route path="vet/profile" element={<RequireRole roles={["veterinarian"]}><VetProfilePage /></RequireRole>} />
+          <Route path="farm/vets" element={<FarmVetsPage />} />
           <Route path="market" element={<MarketPage />} />
           <Route path="market/listings/:id" element={<ListingPage />} />
           <Route path="cart" element={<CartPage />} />

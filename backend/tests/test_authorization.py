@@ -59,11 +59,17 @@ def test_manager_finance_flag(client, api):
                        headers=mh).status_code == 403
 
 
-def test_only_veterinarian_writes_vet_records(client, api):
+def test_only_veterinarian_writes_vet_records(client, api, db):
     h, f, s, b = api.setup_farm()
     body = {"shed_id": s["id"], "batch_id": b["id"], "findings": "Respiratory signs in 3 birds"}
     assert client.post(f"/api/v1/farms/{f['id']}/veterinary", json=body, headers=h).status_code == 403
     vh, _ = _member(client, api, h, f["id"], "veterinarian")
+    # a vet whose credentials Ovelo has not verified cannot write professional records
+    assert client.post(f"/api/v1/farms/{f['id']}/veterinary", json=body, headers=vh).status_code == 403
+    from app.models import User, VetProfile
+    me = client.get("/api/v1/auth/me", headers=vh).json()
+    db.add(VetProfile(user_id=me["id"], verification_status="verified"))
+    db.commit()
     r = client.post(f"/api/v1/farms/{f['id']}/veterinary", json=body, headers=vh)
     assert r.status_code == 201 and r.json()["record_kind"] == "professional"
     # vet cannot see finance

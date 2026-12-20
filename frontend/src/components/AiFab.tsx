@@ -23,6 +23,13 @@ export function AiFab() {
     fabRef.current?.focus();
   };
 
+  // other screens (e.g. the vet dashboard's quick action) can open the assistant
+  useEffect(() => {
+    const onOpen = () => openPanel();
+    window.addEventListener("ovelo:open-ai", onOpen);
+    return () => window.removeEventListener("ovelo:open-ai", onOpen);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const r = requestAnimationFrame(() => panelRef.current?.querySelector<HTMLInputElement>(".chat-input input")?.focus());

@@ -144,6 +144,9 @@ def create_vet(body: VetIn, db: DB, access: FarmAccess = Depends(farm_access)):
     is_vet = access.role == "veterinarian" and "veterinarian" in access.user.role_codes
     if not (is_vet or access.role == "admin"):
         raise Forbidden("Only the farm's veterinarian can create veterinary records")
+    if is_vet:
+        from app.services.vet import require_clinical
+        require_clinical(db, access.user, access.farm.id)
     _check_refs(db, access, body.shed_id, body.batch_id)
     if body.health_record_id:
         h = db.get(HealthRecord, body.health_record_id)

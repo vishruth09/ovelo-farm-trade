@@ -5,15 +5,16 @@ import { Icon } from "../components/Icon";
 import { useEnumLabel, useT } from "../i18n";
 import { get, post, put, qs } from "../lib/api";
 import { fmt } from "../lib/format";
+import { AdminVets } from "../components/AdminVets";
 
-type Tab = "overview" | "users" | "farms" | "listings" | "verifications" | "disputes" | "reviews" | "payments" | "transactions" | "anomalies" | "audit" | "settings";
+type Tab = "overview" | "users" | "farms" | "listings" | "verifications" | "vets" | "disputes" | "reviews" | "payments" | "transactions" | "anomalies" | "audit" | "settings";
 type Row = Record<string, unknown>;
 const s = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v));
 
 export function AdminPage() {
   const t = useT();
-  const [tab, setTab] = useState<Tab>("overview");
-  const tabs: Tab[] = ["overview", "users", "farms", "listings", "verifications", "disputes", "reviews", "payments", "transactions", "anomalies", "audit", "settings"];
+  const [tab, setTab] = useState<Tab>(() => (new URLSearchParams(window.location.search).get("tab") as Tab) || "overview");
+  const tabs: Tab[] = ["overview", "users", "farms", "listings", "verifications", "vets", "disputes", "reviews", "payments", "transactions", "anomalies", "audit", "settings"];
   return (
     <>
       <PageHeader title={t("nav.admin")} subtitle={t("admin.subtitle")} />
@@ -23,6 +24,7 @@ export function AdminPage() {
       {tab === "farms" && <SimpleList path="/admin/farms" cols={["name", "owner", "district", "state", "poultry_type", "farm_type", "status", "active_batches"]} empty="empty.farms" />}
       {tab === "listings" && <Listings />}
       {tab === "verifications" && <Verifications />}
+      {tab === "vets" && <AdminVets />}
       {tab === "disputes" && <Disputes />}
       {tab === "reviews" && <Reviews />}
       {tab === "payments" && <SimpleList path="/admin/payments" cols={["id", "order_id", "provider", "provider_reference", "status", "amount", "created_at"]} empty="empty.payments" />}

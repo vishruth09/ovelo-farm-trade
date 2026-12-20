@@ -142,15 +142,33 @@ def dashboard(user: CurrentUser, db: DB, farm_id: int | None = None):
 
 @router.get("/dashboard/veterinarian")
 def vet_dashboard(user: CurrentUser, db: DB):
-    farm_ids = list(db.scalars(select(FarmMember.farm_id).where(FarmMember.user_id == user.id, FarmMember.is_active,
-                                                                FarmMember.role == "veterinarian")))
+    """Everything here is counted from stored records at request time; "generated_at" says when."""
+    from app.core.security import utcnow
+    from app.models import Alert, VetFarmLink
+    from app.services import vet as vs
+    profile = vs.get_profile(db, user.id)
+    status = vs.effective_status(profile)
+    checklist = vs.checklist(profile)
+    invites = db.scalar(select(func.count()).select_from(VetFarmLink).where(
+        VetFarmLink.vet_user_id == user.id, VetFarmLink.status == "pending", VetFarmLink.initiated_by == "farm")) or 0
+    requests = db.scalar(select(func.count()).select_from(VetFarmLink).where(
+        VetFarmLink.vet_user_id == user.id, VetFarmLink.status == "pending", VetFarmLink.initiated_by == "vet")) or 0
+    member_farms = set(db.scalars(select(FarmMember.farm_id).where(FarmMember.user_id == user.id, FarmMember.is_active,
+                                                                   FarmMember.role == "veterinarian")))
+    farm_ids = [i for i in accessible_farm_ids(db, user) if i in member_farms]
+    head = {"generated_at": utcnow().isoformat(), "verification_status": status, "is_verified": status == "verified",
+            "status_note": profile.status_note if profile else None, "profile_exists": profile is not None,
+            "checklist": checklist, "pending_invites": invites, "pending_requests": requests,
+            "accepting_requests": profile.accepting_requests if profile else None,
+            "consultation_modes": profile.consultation_modes if profile else []}
     if not farm_ids:
-        return {"empty": True, "farms": []}
+        return {**head, "empty": True, "farms": []}
     today = date.today()
-    farms = db.scalars(select(Farm).where(Farm.id.in_(farm_ids))).all()
+    farms = db.scalars(select(Farm).where(Farm.id.in_(farm_ids)).order_by(Farm.name)).all()
     batches = db.scalars(select(Batch).where(Batch.farm_id.in_(farm_ids), Batch.status == "active")).all()
     stats = batch_stats(db, list(batches))
-    sheds = {s.id: s.name for s in db.scalars(select(Shed).where(Shed.farm_id.in_(farm_ids)))}
+    shed_rows = db.scalars(select(Shed).where(Shed.farm_id.in_(farm_ids))).all()
+    sheds = {s.id: s.name for s in shed_rows}
     open_health = db.scalars(select(HealthRecord).where(HealthRecord.farm_id.in_(farm_ids),
                                                         HealthRecord.status != "resolved")
                              .order_by(HealthRecord.observed_on.desc()).limit(50)).all()
@@ -158,16 +176,48 @@ def vet_dashboard(user: CurrentUser, db: DB):
                                                           VeterinaryRecord.follow_up_done.is_(False),
                                                           VeterinaryRecord.follow_up_date.is_not(None))
                            .order_by(VeterinaryRecord.follow_up_date)).all()
+    alerts = db.scalars(select(Alert).where(Alert.farm_id.in_(farm_ids), Alert.status == "open",
+                                            Alert.priority.in_(("critical", "high")))
+                        .order_by(Alert.priority, Alert.last_seen_at.desc()).limit(20)).all()
+    links = {l.farm_id: l for l in db.scalars(select(VetFarmLink).where(VetFarmLink.vet_user_id == user.id,
+                                                                        VetFarmLink.status == "accepted"))}
+    last_visit = dict(db.execute(select(VeterinaryRecord.farm_id, func.max(VeterinaryRecord.visit_date))
+                                 .where(VeterinaryRecord.farm_id.in_(farm_ids), VeterinaryRecord.veterinarian_id == user.id)
+                                 .group_by(VeterinaryRecord.farm_id)).all())
+    farm_rows = []
+    for f in farms:
+        fb = [b for b in batches if b.farm_id == f.id]
+        farm_rows.append({
+            "id": f.id, "name": f.name, "district": f.district, "state": f.state, "poultry_type": f.poultry_type,
+            "vet_type": links[f.id].vet_type if f.id in links else None,
+            "scopes": links[f.id].scopes if f.id in links else ["flock_data", "clinical_records"],
+            "sheds": sum(1 for sh in shed_rows if sh.farm_id == f.id),
+            "active_flocks": len(fb), "live_birds": sum(stats[b.id].live_birds for b in fb),
+            "open_health": sum(1 for h in open_health if h.farm_id == f.id),
+            "alerts": sum(1 for a in alerts if a.farm_id == f.id),
+            "last_visit": last_visit[f.id].isoformat() if f.id in last_visit else None,
+        })
+    sev = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    for h in open_health:
+        sev[h.severity] = sev.get(h.severity, 0) + 1
     return {
-        "empty": False,
-        "farms": [{"id": f.id, "name": f.name} for f in farms],
+        **head, "empty": False,
+        "totals": {"farms": len(farms), "active_flocks": len(batches),
+                   "live_birds": sum(stats[b.id].live_birds for b in batches),
+                   "open_health": len(open_health), "open_health_by_severity": sev,
+                   "alerts": len(alerts), "followups_due": sum(1 for v in followups if v.follow_up_date <= today),
+                   "followups_overdue": sum(1 for v in followups if v.follow_up_date < today)},
+        "farms": farm_rows,
         "batches": [{"id": b.id, "farm_id": b.farm_id, "code": b.code, "shed": sheds.get(b.shed_id),
-                     "age_days": stats[b.id].age_days, "live_birds": stats[b.id].live_birds,
+                     "breed": b.breed, "age_days": stats[b.id].age_days, "live_birds": stats[b.id].live_birds,
                      "mortality_today": stats[b.id].mortality_today, "mortality_7d": stats[b.id].mortality_7d,
                      "mortality_pct": _s(stats[b.id].mortality_pct)} for b in batches],
         "open_health": [{"id": h.id, "farm_id": h.farm_id, "shed": sheds.get(h.shed_id), "batch_id": h.batch_id,
                          "observed_on": h.observed_on.isoformat(), "severity": h.severity, "status": h.status,
-                         "observations": h.observations, "symptoms": h.symptoms} for h in open_health],
+                         "observations": h.observations, "symptoms": h.symptoms,
+                         "affected_count": h.affected_count} for h in open_health],
+        "alerts": [{"id": a.id, "farm_id": a.farm_id, "priority": a.priority, "category": a.category,
+                    "title": a.title, "message": a.message, "last_seen_at": a.last_seen_at.isoformat()} for a in alerts],
         "followups": [{"id": v.id, "farm_id": v.farm_id, "batch_id": v.batch_id,
                        "follow_up_date": v.follow_up_date.isoformat(), "overdue": v.follow_up_date < today,
                        "findings": v.findings[:200]} for v in followups],

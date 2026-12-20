@@ -109,6 +109,11 @@ def resolve_farm_access(db: Session, user: User, farm_id: int) -> FarmAccess:
     )
     if not member:
         raise NotFound("Farm not found")  # do not reveal existence
+    if member.role == "veterinarian":
+        # a vet's access follows the dates of their farm agreement (services/vet.py)
+        from app.services.vet import active_link, link_in_force
+        if not link_in_force(active_link(db, farm_id, user.id)):
+            raise NotFound("Farm not found")
     caps = set(MEMBER_CAPS[member.role])
     if member.role == MEMBER_MANAGER and member.can_view_finance:
         caps.add(CAP_FINANCE)
@@ -119,13 +124,15 @@ def resolve_farm_access(db: Session, user: User, farm_id: int) -> FarmAccess:
 def accessible_farm_ids(db: Session, user: User) -> list[int]:
     if is_admin(user):
         return list(db.scalars(select(Farm.id).where(Farm.status == "active")))
-    return list(
-        db.scalars(
-            select(FarmMember.farm_id)
-            .join(Farm, Farm.id == FarmMember.farm_id)
-            .where(FarmMember.user_id == user.id, FarmMember.is_active, Farm.status == "active")
-        )
-    )
+    rows = db.execute(
+        select(FarmMember.farm_id, FarmMember.role)
+        .join(Farm, Farm.id == FarmMember.farm_id)
+        .where(FarmMember.user_id == user.id, FarmMember.is_active, Farm.status == "active")
+    ).all()
+    if not any(role == "veterinarian" for _, role in rows):
+        return [fid for fid, _ in rows]
+    from app.services.vet import active_link, link_in_force
+    return [fid for fid, role in rows if role != "veterinarian" or link_in_force(active_link(db, fid, user.id))]
 
 
 def get_shed_in_farm(db: Session, access: FarmAccess, shed_id: int) -> Shed:

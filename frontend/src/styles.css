@@ -1740,3 +1740,100 @@ h1 { font-size: 24px; }
 @keyframes acct-up { from { transform: translateY(16px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .acct-pop, .acct-backdrop { animation: none; } .acct .avatar-caret { transition: none; } }
 .auth-editorial .auth-head h1 { white-space: nowrap; }
+
+/* =====================================================================================
+   Veterinarian workspace
+   ===================================================================================== */
+.vw-welcome .vw-welcome-row { display: flex; gap: 14px; align-items: flex-start; }
+.vw-welcome-icon { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--t-tint, var(--secondary)); color: var(--t-primary); }
+.vw-welcome-title { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+.vw-welcome p { margin: 0; }
+.vw-progress { display: grid; gap: 6px; margin: 4px 0 12px; }
+.vw-progress-bar { height: 8px; border-radius: 4px; background: var(--t-border); overflow: hidden; }
+.vw-progress-bar span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--t-primary), var(--t-accent, var(--brand-leaf))); transition: width 240ms var(--t-ease); }
+.vw-checklist { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; font-size: 13.5px; }
+.vw-checklist li { display: flex; align-items: center; gap: 8px; color: var(--t-muted); }
+.vw-checklist li.is-done { color: var(--t-text); }
+.vw-tick { flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--t-border); font-size: 11px; font-weight: 700; color: #fff; }
+.vw-checklist li.is-done .vw-tick { background: var(--t-primary); border-color: var(--t-primary); }
+.vw-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.vw-kv { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.vw-kv li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--t-border); font-size: 14px; }
+.vw-kv li:last-child { border-bottom: 0; }
+.vw-steps { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 14px; }
+.vw-quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.vw-quick .btn { gap: 6px; }
+.vw-attention { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.vw-attention li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--t-border); font-size: 14px; }
+.vw-attention li:last-child { border-bottom: 0; }
+.vw-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; display: inline-flex; flex-direction: column; gap: 1px; min-width: 0; }
+.vw-attention .vw-link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vw-link:hover strong, .vw-link:hover { color: var(--t-primary); }
+.vw-link:focus-visible { outline: none; box-shadow: var(--t-focus); border-radius: 4px; }
+.vw-link.small { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--t-primary); margin-top: 4px; }
+.vw-farm-mini { list-style: none; margin: 0; padding: 0; }
+.vw-farm-mini li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--t-border); }
+.vw-farm-mini li:last-child { border-bottom: 0; }
+.vw-farm-mini-stats { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-size: 13px; color: var(--t-muted); }
+.vw-farm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.vw-farm-card h3, .vw-link-card h3 { margin: 0 0 2px; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vw-farm-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.vw-dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 0; }
+.vw-dl div { min-width: 0; }
+.vw-dl dt { font-size: 12px; color: var(--t-muted); }
+.vw-dl dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vw-dl-wide { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); margin: 12px 0; }
+.vw-dl-wide dd { font-weight: 500; font-size: 14px; }
+.tone-bad { color: var(--t-bad); }
+.vw-link-list { display: grid; gap: 12px; }
+.vw-link-main { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.vw-link-main p { margin: 6px 0 0; }
+.vw-link-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vw-link-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; min-width: 170px; }
+.vw-link-actions .field { margin: 0; }
+.vw-quote { font-size: 13.5px; color: var(--t-muted); font-style: italic; }
+.vw-search { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.vw-search .field { flex: 1 1 220px; margin: 0; }
+.vw-results { list-style: none; margin: 12px 0 0; padding: 0; }
+.vw-results li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--t-border); }
+.vw-results li:last-child { border-bottom: 0; }
+.vw-results li > div, .vw-results li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vw-results h3 { margin: 0; font-size: 15px; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.vw-results p { margin: 2px 0 0; }
+.vw-status .vw-status-row { display: flex; gap: 12px; align-items: flex-start; }
+.vw-status-row > div { flex: 1; min-width: 0; }
+.vw-status-row p { margin: 2px 0 0; }
+.vw-status-icon { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t-hover); color: var(--t-muted); }
+.vw-status-verified .vw-status-icon { background: var(--t-good-bg, #e8f3e2); color: var(--t-good, #2f7a14); }
+.vw-status-rejected .vw-status-icon, .vw-status-suspended .vw-status-icon, .vw-status-expired .vw-status-icon { background: var(--t-bad-bg); color: var(--t-bad); }
+.vw-status-pending .vw-status-icon, .vw-status-needs_info .vw-status-icon { background: var(--t-warn-bg, #fef3c7); color: var(--t-warn, #92400e); }
+.vw-status-cta { flex: none; }
+.vw-form { display: grid; gap: 16px; }
+.vw-form-actions { display: flex; justify-content: flex-end; position: sticky; bottom: 12px; z-index: 5; }
+.vw-form-actions .btn { box-shadow: 0 6px 20px rgba(28, 42, 34, 0.14); }
+.vw-docs { display: grid; gap: 12px; }
+.vw-doc { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 12px; border: 1px solid var(--t-border); border-radius: 10px; }
+.vw-doc > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vw-doc .error-box, .vw-doc .alert { grid-column: 1 / -1; }
+.vw-doc label.btn { gap: 6px; cursor: pointer; }
+.vw-req { color: var(--t-bad); }
+.vw-chips { border: 0; padding: 0; margin: 12px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.vw-chips legend { font-size: 13px; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.vw-chips .chip { display: inline-flex; flex-direction: row; align-items: center; border-width: 1px; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--t-border); border-radius: 999px; font-size: 13.5px; cursor: pointer; background: var(--t-card); transition: background var(--t-fast) var(--t-ease), border-color var(--t-fast) var(--t-ease); }
+.vw-chips .chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.vw-chips .chip.is-on { background: var(--secondary); border-color: var(--t-primary); color: var(--t-primary); font-weight: 600; }
+.vw-chips .chip:focus-within { box-shadow: var(--t-focus); }
+.vw-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--t-border); display: grid; gap: 12px; }
+.vw-timeline li { position: relative; }
+.vw-timeline li::before { content: ""; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--t-card); border: 2px solid var(--t-primary); }
+.vw-timeline p { margin: 4px 0 0; font-size: 13.5px; }
+.vw-review { display: grid; gap: 12px; }
+@media (max-width: 720px) {
+  .vw-link-main { flex-direction: column; }
+  .vw-link-actions { width: 100%; min-width: 0; flex-direction: row; flex-wrap: wrap; }
+  .vw-dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vw-status .vw-status-row { flex-wrap: wrap; }
+  .vw-status-cta { width: 100%; }
+  .vw-attention li { grid-template-columns: auto 1fr; }
+  .vw-attention li small { grid-column: 2; }
+}

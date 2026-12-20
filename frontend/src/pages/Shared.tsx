@@ -462,7 +462,7 @@ export function ProfilePage() {
                 label={t("profile.verificationType")}
                 value={vf.verification_type}
                 onChange={(e) => setVf({ ...vf, verification_type: e.target.value })}
-                options={["identity", "farm", "business", "supplier", "veterinarian"].map((x) => ({ value: x, label: t(`verif.${x}`) }))}
+                options={["identity", "farm", "business", "supplier"].map((x) => ({ value: x, label: t(`verif.${x}`) }))}
               />
               <TextArea label={t("common.notes")} value={vf.note} onChange={(e) => setVf({ ...vf, note: e.target.value })} />
               <Button type="submit">{t("profile.requestVerification")}</Button>
