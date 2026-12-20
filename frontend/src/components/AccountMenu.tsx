@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, ChevronDown, LogOut, Repeat2, Settings, UserRound, type LucideIcon } from "lucide-react";
@@ -13,6 +14,20 @@ import { RoleBadge, useRole } from "./RoleBadge";
 export function initials(name?: string | null) {
   const parts = (name || "").trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+/** True below 640px, where the menu opens as a bottom sheet. */
+function useIsPhone() {
+  const q = "(max-width: 639px)";
+  const [phone, setPhone] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return;
+    const on = () => setPhone(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return phone;
 }
 
 interface Item {
@@ -49,6 +64,7 @@ export function AccountMenu() {
   const focusOnOpen = useRef<"first" | "last">("first");
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const phone = useIsPhone();
   const menuId = useId();
   const triggerId = useId();
 
@@ -172,7 +188,7 @@ export function AccountMenu() {
         <span className="avatar-name" aria-hidden>{first}</span>
         <ChevronDown size={16} strokeWidth={1.75} className="avatar-caret" aria-hidden />
       </button>
-      {open && (
+      {open && portalOnPhone(
         <>
           <div className="acct-backdrop" aria-hidden onClick={() => close(false)} />
           <div ref={panelRef} id={menuId} className="acct-pop" role="menu" aria-labelledby={triggerId} onKeyDown={onPanelKey}>
@@ -231,8 +247,13 @@ export function AccountMenu() {
               ))
             )}
           </div>
-        </>
+        </>,
       )}
     </div>
   );
+
+  // The top bar's blur creates its own layer, which would pin a fixed bottom sheet inside it; on phones render on <body>.
+  function portalOnPhone(node: ReactNode) {
+    return phone ? createPortal(<div className="acct acct-sheet is-open">{node}</div>, document.body) : node;
+  }
 }
