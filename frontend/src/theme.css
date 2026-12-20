@@ -1,0 +1,108 @@
+/* Ovelo design system — every colour, size, radius, shadow and timing is defined once here and reused everywhere.
+   styles.css maps its older variable names onto these tokens, so pages pick them up without per-page changes. */
+:root {
+  /* font */
+  --t-font: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
+  --t-size-page: 28px;
+  --t-size-section: 15px; /* card headings */
+  --t-size-heading: 19px; /* section headings */
+  --t-size-stat: 28px;
+  --t-size-body: 14px;
+  --t-size-small: 13px;
+  --t-weight-semibold: 600;
+
+  /* Brand colours taken from the Ovelo logo */
+  --brand-green: #0b5e2b; /* the circle */
+  --brand-leaf: #4a9e1f; /* the leaf and "Farm & Trade" */
+  --brand-ink: #1c2a22; /* "Ovelo" */
+
+  /* palette (base names kept from the earlier design brief) */
+  --background: #f7f8fa;
+  --surface: #ffffff;
+  --primary: var(--brand-green);
+  --secondary: #eaf4e2; /* soft leaf tint */
+  --accent: var(--brand-leaf);
+  --text-primary: var(--brand-ink);
+  --text-secondary: #647067;
+  --text-muted: #737d76;
+  --border: #e4e8e5;
+  --hover: #f0f3ef;
+  --success: #15803d;
+  --warning: #d97706;
+  --error: #dc2626;
+  --info: #2563eb;
+
+  /* colour roles used by the components */
+  --t-bg: var(--background);
+  --t-card: var(--surface);
+  --t-primary: var(--primary);
+  --t-primary-hover: #094d23;
+  --t-primary-press: #073e1c;
+  --t-primary-tint: var(--secondary); /* selected nav, highlighted surfaces */
+  --t-tint-border: #cfe3c0; /* border for tinted surfaces */
+  --t-accent: var(--accent);
+  --t-accent-rgb: 74, 158, 31; /* leaf green, for soft halos */
+  --t-accent-hover: #56ab2a;
+  --t-accent-ink: #0f1e14; /* text on leaf green is always near-black (5.1:1) */
+  --t-leaf-text: #2f7a14; /* leaf green dark enough for text and small icons (5.4:1 on white) */
+  --t-link: var(--t-leaf-text);
+  --t-hover: var(--hover);
+  --t-text: var(--text-primary);
+  --t-muted: var(--text-secondary); /* 5.2:1 on white */
+  --t-faint: var(--text-muted); /* supporting text and icons only */
+  --t-icon: var(--text-muted);
+  --t-border: var(--border);
+  --t-border-strong: #d3d9d5; /* inputs and dividers that must stay visible */
+  --t-skeleton: #eef1ee;
+
+  /* status (always paired with an icon or label, never colour alone). Text tones are the darker shades so small text stays AA. */
+  --t-good: #166534;
+  --t-good-bg: #dcfce7;
+  --t-warn: #92400e;
+  --t-warn-bg: #fef3c7;
+  --t-bad: #b91c1c;
+  --t-bad-bg: #fee2e2;
+  --t-info: #1e40af;
+  --t-info-bg: #dbeafe;
+
+  /* charts */
+  --chart-1: var(--brand-green);
+  --chart-2: var(--brand-leaf);
+  --chart-3: #8cc63f;
+  --chart-4: #64748b;
+  --chart-grid: #e4e8e5;
+
+  /* shape */
+  --t-radius-card: 14px;
+  --t-radius-item: 10px;
+  --t-radius-control: 9px;
+  --t-radius-button: 9px;
+  --t-radius-modal: 16px;
+  --t-radius-pill: 999px;
+  --t-shadow-card: 0 2px 6px rgba(32, 43, 37, 0.025);
+  --t-shadow-hover: 0 6px 20px rgba(32, 43, 37, 0.08);
+  --t-shadow-pop: 0 8px 24px rgba(32, 43, 37, 0.1), 0 2px 6px rgba(32, 43, 37, 0.06);
+  --t-focus: 0 0 0 1px var(--t-primary), 0 0 0 4px rgba(var(--t-accent-rgb), 0.35); /* green edge for contrast + soft leaf halo */
+
+  /* spacing */
+  --t-card-pad: 18px;
+  --t-card-pad-sm: 16px;
+  --t-section-gap: 20px;
+
+  /* layout */
+  --t-topbar: 64px;
+  --t-sidebar: 248px;
+  --t-sidebar-collapsed: 68px;
+
+  /* motion */
+  --t-fast: 150ms;
+  --t-med: 200ms;
+  --t-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* icons */
+  --t-icon-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-med: 0ms; }
+}

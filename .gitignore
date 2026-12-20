@@ -1,0 +1,41 @@
+# ---- Secrets & local config ----
+.env
+.env.*
+*.env
+!.env.example
+!.env.docker.example
+*.pem
+*.key
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# ---- App runtime data ----
+backend/storage/
+backend/tests/.storage/
+*.log
+
+# ---- Node / frontend ----
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ---- Editors / OS / tools ----
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini
