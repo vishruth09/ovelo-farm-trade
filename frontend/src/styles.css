@@ -1685,3 +1685,57 @@ h1 { font-size: 24px; }
 /* phone top bar: logo mark only, so the farm switcher has room */
 @media (max-width: 640px) { .topbar .brand .brand-lockup-text { display: none; } .topbar .brand { gap: 0; } }
 @media (max-width: 520px) { .fs-trigger { max-width: max(108px, calc(100vw - 250px)); } }
+
+/* =====================================================================================
+   Account menu (avatar in the top bar)
+   ===================================================================================== */
+.acct { position: relative; }
+.acct .avatar-caret { transition: transform var(--t-fast) var(--t-ease); }
+.acct.is-open .avatar-caret { transform: rotate(180deg); }
+.acct.is-open .avatar-btn { background: var(--t-hover); }
+.acct .avatar-btn:focus-visible { outline: none; box-shadow: var(--t-focus); }
+.acct .avatar { background: var(--t-primary); color: #fff; }
+.acct-backdrop { display: none; }
+.acct-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: 280px; padding: 4px; background: var(--t-card); border: 1px solid var(--t-border);
+  border-radius: 12px; box-shadow: 0 12px 32px rgba(28, 42, 34, 0.12), 0 2px 6px rgba(28, 42, 34, 0.06); transform-origin: top right;
+  animation: acct-in 150ms var(--t-ease) both; }
+@keyframes acct-in { from { opacity: 0; transform: scale(0.97) translateY(-4px); } to { opacity: 1; transform: none; } }
+.acct-grab { display: none; }
+.acct-head { display: flex; align-items: center; gap: 12px; padding: 10px 10px 12px; }
+.acct-avatar { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--t-primary); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; }
+.acct-id { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.acct-name { font-size: 15px; font-weight: 600; color: var(--t-text); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-email { font-size: 13px; color: var(--t-muted); line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-where { display: flex; align-items: center; gap: 6px; margin-top: 7px; min-width: 0; font-size: 12.5px; color: var(--t-muted); }
+.acct-where .role-badge { height: 22px; padding: 0 8px; font-size: 11.5px; flex: none; }
+.acct-where .role-badge-text { display: inline; }
+.acct-dot { color: #b3bbb5; flex: none; }
+.acct-farm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.acct-group { padding: 4px 0; border-top: 1px solid var(--t-border); }
+.acct-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent;
+  font: inherit; font-size: 14px; color: var(--t-text); text-align: left; cursor: pointer; transition: background var(--t-fast) var(--t-ease); }
+.acct-item svg { flex: none; color: var(--t-icon); }
+.acct-item:hover { background: var(--t-hover); }
+.acct-item:focus-visible, .acct-item:focus { outline: none; background: var(--t-hover); box-shadow: inset 0 0 0 2px var(--t-primary); }
+.acct-item:focus:not(:focus-visible) { box-shadow: none; }
+.acct-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-badge { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--t-primary); color: #fff; font-size: 11.5px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+.acct-item.is-danger, .acct-item.is-danger svg { color: var(--t-bad); }
+.acct-item.is-danger:hover, .acct-item.is-danger:focus { background: var(--t-bad-bg); }
+.acct-item.is-danger:focus-visible { box-shadow: inset 0 0 0 2px var(--t-bad); }
+.acct-confirm { border-top: 1px solid var(--t-border); padding: 12px 10px 8px; }
+.acct-confirm p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.45; color: var(--t-text); }
+.acct-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* phone: bottom sheet */
+@media (max-width: 639px) {
+  .acct-backdrop { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(17, 24, 20, 0.36); animation: acct-fade 150ms ease-out both; }
+  .acct-pop { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 85dvh; overflow-y: auto; padding: 6px 8px calc(10px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0; border-bottom: 0; transform-origin: bottom center; animation: acct-up 180ms var(--t-ease) both; }
+  .acct-grab { display: block; width: 36px; height: 4px; margin: 4px auto 6px; border-radius: 2px; background: #d3d9d5; }
+  .acct-item { height: 48px; font-size: 15px; }
+  .acct-item svg { width: 18px; height: 18px; }
+}
+@keyframes acct-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes acct-up { from { transform: translateY(16px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .acct-pop, .acct-backdrop { animation: none; } .acct .avatar-caret { transition: none; } }

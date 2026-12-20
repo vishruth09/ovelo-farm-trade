@@ -1,4 +1,11 @@
 {
+ "acct.logoutAnyway": "Log out anyway",
+ "acct.profile": "My profile",
+ "acct.settings": "Account settings",
+ "acct.stay": "Stay signed in",
+ "acct.switchFarm": "Switch farm",
+ "acct.unread": "{n} unread",
+ "acct.unsentWarn": "{n} record(s) on this device haven't reached the server yet. Log out anyway?",
  "admin.action": "Action",
  "admin.anomalyHint": "Signals from deterministic rules on orders and payments. They are leads to review, not proof of fraud.",
  "admin.approve": "Approve",

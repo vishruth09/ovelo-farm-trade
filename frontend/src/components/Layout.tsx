@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  Bell, Briefcase, Building2, ChevronDown, CirclePlus, HardHat, House, Inbox, IndianRupee, LayoutDashboard, LineChart, ListChecks, LogOut, Mail,
+  Bell, Briefcase, Building2, CirclePlus, HardHat, House, Inbox, IndianRupee, LayoutDashboard, LineChart, ListChecks,
   Menu, Package, PanelLeftClose, PanelLeftOpen, Radio, Receipt, ShieldCheck, ShoppingBasket, ShoppingCart,
   Stethoscope, Store, User, UserPlus, Wrench, X, type LucideIcon,
 } from "lucide-react";
 import { useT } from "../i18n";
 import { FarmSwitcher } from "./FarmSwitcher";
 import { AiFab } from "./AiFab";
-import { RoleBadge, useRole } from "./RoleBadge";
+import { RoleBadge } from "./RoleBadge";
 import { get } from "../lib/api";
 import { isFarmUser, useAuth } from "../lib/auth";
 import { farmCaps, useFarm } from "../lib/farm";
 import { useSyncQueue } from "../lib/offline";
 import { BrandLockup } from "./Brand";
+import { AccountMenu } from "./AccountMenu";
 import { useCart } from "../lib/cart";
 
 interface NavItem {
@@ -115,54 +116,13 @@ function SyncIndicator() {
   );
 }
 
-function initials(name?: string | null) {
-  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
-}
-
 function UserMenu() {
-  const t = useT();
-  const { user, logout } = useAuth();
-  const nav = useNavigate();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const loc = useLocation();
-  useEffect(() => setOpen(false), [loc.pathname]);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-  const role = useRole();
+  const { user } = useAuth();
   if (!user) return null;
-  const first = (user.full_name || "").trim().split(/\s+/)[0] || "";
   return (
-    <div className="user-menu" ref={ref}>
+    <div className="user-menu">
       <RoleBadge />
-      <button className="avatar-btn" aria-haspopup="menu" aria-expanded={open} aria-label={t("nav.userMenuFor", { name: user.full_name, role: role.label })} title={t("nav.userMenu")} onClick={() => setOpen((o) => !o)}>
-        <span className="avatar" aria-hidden>{initials(user.full_name)}</span>
-        <span className="avatar-name" aria-hidden>{first}</span>
-        <ChevronDown size={16} strokeWidth={1.75} className="avatar-caret" aria-hidden />
-      </button>
-      {open && (
-        <div className="menu-pop" role="menu">
-          <div className="menu-head">
-            <strong>{user.full_name}</strong>
-            <small className="muted">{user.email || user.phone}</small>
-            <small className="muted">{role.farmName ? t("roleBadge.tipFarm", { role: role.label, farm: role.farmName }) : role.label}</small>
-          </div>
-          <button role="menuitem" className="menu-item" onClick={() => nav("/profile")}><User size={18} strokeWidth={1.75} aria-hidden /> {t("nav.profile")}</button>
-          <button role="menuitem" className="menu-item" onClick={() => nav("/notifications")}><Mail size={18} strokeWidth={1.75} aria-hidden /> {t("nav.notifications")}</button>
-          <hr />
-          <button role="menuitem" className="menu-item" onClick={() => logout()}><LogOut size={18} strokeWidth={1.75} aria-hidden /> {t("auth.logout")}</button>
-        </div>
-      )}
+      <AccountMenu />
     </div>
   );
 }

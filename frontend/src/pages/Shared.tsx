@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, Loading, Modal, Notice, PageHeader, PriorityBadge, Select, StatusBadge, Table, Tabs, TextArea } from "../components/ui";
 import { Icon } from "../components/Icon";
 import { LANGUAGES, useEnumLabel, useI18n, useT } from "../i18n";
@@ -280,7 +281,13 @@ export function ProfilePage() {
   const { lang, setLang } = useI18n();
   const { user, refreshUser, logout, hasRole } = useAuth();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"profile" | "security" | "verification">("profile");
+  const [params] = useSearchParams();
+  const wanted = params.get("tab");
+  const [tab, setTab] = useState<"profile" | "security" | "verification">(wanted === "security" || wanted === "verification" ? wanted : "profile");
+  // the account menu links here with ?tab=security; follow it when the link is used while already on this page
+  useEffect(() => {
+    if (wanted === "security" || wanted === "verification" || wanted === "profile") setTab(wanted);
+  }, [wanted]);
   const [f, setF] = useState({ full_name: user?.full_name || "", email: user?.email || "", phone: user?.phone || "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<unknown>(null);
