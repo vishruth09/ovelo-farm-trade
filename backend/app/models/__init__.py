@@ -23,3 +23,4 @@ from app.models.platform import (  # noqa: F401
     PlatformSetting, Sensor, SensorReading, SyncOperation,
 )
 from app.models.jobs import JobApplication, JobInvite, JobOpening, WorkerProfile  # noqa: F401
+from app.models.vet import VetFarmLink, VetProfile, VetVerificationEvent  # noqa: F401
