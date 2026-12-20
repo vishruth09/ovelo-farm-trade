@@ -167,22 +167,8 @@ function UserMenu() {
   );
 }
 
-/** Label of the nav item that matches the current page (longest matching path wins). */
-function usePageTitle(nav: { section: string; items: NavItem[] }[]) {
-  const loc = useLocation();
-  const path = loc.pathname;
-  let best: NavItem | null = null;
-  for (const i of nav.flatMap((s) => s.items)) {
-    const to = i.to.split("?")[0];
-    const hit = to === "/" ? path === "/" : path === to || path.startsWith(`${to}/`);
-    if (hit && (!best || to.length > best.to.split("?")[0].length)) best = i;
-  }
-  return best;
-}
-
-function TopBar({ onMenu, nav }: { onMenu: () => void; nav: { section: string; items: NavItem[] }[] }) {
+function TopBar({ onMenu }: { onMenu: () => void }) {
   const t = useT();
-  const page = usePageTitle(nav);
   const { user } = useAuth();
   const canAddFarm = !!user && (user.roles.includes("farm_owner") || user.roles.includes("admin"));
   const cart = useCart();
@@ -200,7 +186,6 @@ function TopBar({ onMenu, nav }: { onMenu: () => void; nav: { section: string; i
       <NavLink to="/" className="brand" aria-label={t("brand.home")}>
         <BrandLockup size={32} />
       </NavLink>
-      {page && <h2 className="page-title" aria-hidden>{page.label}</h2>}
       <FarmSwitcher canAddFarm={canAddFarm} />
       <div className="topbar-right">
         <SyncIndicator />
@@ -260,7 +245,7 @@ export function Layout() {
       <a href="#main" className="skip-link">
         {t("nav.skip")}
       </a>
-      <TopBar onMenu={() => setDrawer(true)} nav={nav} />
+      <TopBar onMenu={() => setDrawer(true)} />
       <aside className="sidebar">
         <NavLink to="/" className="sidebar-brand" aria-label={t("brand.home")} title={collapsed ? t("app.name") : undefined}>
           <BrandLockup size={34} textClassName="nav-label" />

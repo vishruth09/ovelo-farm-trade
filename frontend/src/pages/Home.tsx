@@ -11,7 +11,7 @@ import { fmt } from "../lib/format";
 import { WorkerHome } from "./WorkerDashboard";
 import { BatchCountdown, KpiPreview, ListForSaleButton, OwnerExtraCards, SetupChecklist, type Outlook } from "./OwnerExtras";
 import { HiringCard } from "./Jobs";
-import { RoleGreeting, RoleMeta } from "../components/RoleBadge";
+import { RoleGreeting } from "../components/RoleBadge";
 import { QuickActions } from "../components/QuickActions";
 import { BrandLogo } from "../components/Brand";
 import { Bell, Bird, Briefcase, ClipboardList, Droplets, UserRound, HeartPulse, IndianRupee, ListChecks, Radio, Stethoscope, Users, Wheat, Wrench } from "lucide-react";
@@ -25,7 +25,6 @@ function DashHead({ date, action }: { date?: string; action?: React.ReactNode })
       <div>
         <RoleGreeting />
         <p className="greet-date">{date ? `${today} · ${t("dash.question")}` : today}</p>
-        <RoleMeta />
       </div>
       {action}
     </div>

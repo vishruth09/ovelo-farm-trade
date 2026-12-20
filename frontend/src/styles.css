@@ -1677,3 +1677,11 @@ h1 { font-size: 24px; }
   .auth-editorial .auth-body, .auth-editorial .auth-visual { animation: none; }
   .auth-editorial .auth-submit, .auth-editorial .auth-body .field input { transition: none; }
 }
+/* header clean-up: no page title in the top bar; greeting + date only, tighter gap to the cards */
+.dash-head, .wd-head { margin-bottom: 16px; }
+.dash-head h1.greet, .wd-head h1.greet { margin: 0; }
+.greet-date { margin-top: 2px; }
+@media (min-width: 1024px) { .topbar { padding-left: 24px; } }
+/* phone top bar: logo mark only, so the farm switcher has room */
+@media (max-width: 640px) { .topbar .brand .brand-lockup-text { display: none; } .topbar .brand { gap: 0; } }
+@media (max-width: 520px) { .fs-trigger { max-width: max(108px, calc(100vw - 250px)); } }

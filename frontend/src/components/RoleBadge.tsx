@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Briefcase, Crown, HardHat, ShieldCheck, ShoppingBag, Stethoscope, Store, type LucideIcon } from "lucide-react";
 import { useT } from "../i18n";
 import { useAuth } from "../lib/auth";
@@ -53,7 +52,7 @@ export function RoleBadge({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** Personalised greeting heading ("Good afternoon, Chinnu"). Role and farm go in <RoleMeta> below it. */
+/** Personalised greeting heading ("Good afternoon, Chinnu"). Role and farm are shown in the top bar, not repeated here. */
 export function RoleGreeting({ name }: { name?: string | null }) {
   const t = useT();
   const { user } = useAuth();
@@ -61,16 +60,4 @@ export function RoleGreeting({ name }: { name?: string | null }) {
   const part = h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
   const first = (name ?? (user?.full_name || "")).trim().split(/\s+/)[0] || "";
   return <h1 className="greet">{first ? t(`dash.hello.${part}`, { name: first }) : t(`dash.helloAnon.${part}`)}</h1>;
-}
-
-/** Supporting line under the greeting: role badge, farm, and anything extra (e.g. the worker's assigned sheds). */
-export function RoleMeta({ extra }: { extra?: ReactNode }) {
-  const { farmName } = useRole();
-  return (
-    <p className="greet-meta">
-      <RoleBadge compact />
-      {farmName && <span className="greet-farm">{farmName}</span>}
-      {extra && <span className="greet-extra">{extra}</span>}
-    </p>
-  );
 }

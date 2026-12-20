@@ -10,7 +10,7 @@ import {
   AlertTriangle, Bell, Bird, Camera, CheckCircle2, Clock, ClipboardList, Droplets, Egg, Filter, HeartPulse, ListChecks, LogIn, LogOut, Mic, Package, Plus, Stethoscope, Wheat, Wrench,
 } from "lucide-react";
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, LinkButton, Loading, Modal, Notice, PriorityBadge, Select, Stat, TextArea } from "../components/ui";
-import { RoleGreeting, RoleMeta } from "../components/RoleBadge";
+import { RoleGreeting } from "../components/RoleBadge";
 import { QuickActions, scrollToCard } from "../components/QuickActions";
 import { useT } from "../i18n";
 import { api, ApiError, get, post } from "../lib/api";
@@ -141,8 +141,7 @@ function WorkerHeader({ d, shedFilter, onShedFilter }: { d: WorkerDash; shedFilt
     <header className="wd-head">
       <div>
         <RoleGreeting name={d.first_name} />
-        <p className="greet-date">{date}</p>
-        <RoleMeta extra={assigned} />
+        <p className="greet-date">{date} · {assigned}</p>
       </div>
       {d.sheds.length > 1 && (
         <div className="shed-filter">
