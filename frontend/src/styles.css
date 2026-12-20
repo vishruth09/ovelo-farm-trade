@@ -1739,3 +1739,4 @@ h1 { font-size: 24px; }
 @keyframes acct-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes acct-up { from { transform: translateY(16px); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .acct-pop, .acct-backdrop { animation: none; } .acct .avatar-caret { transition: none; } }
+.auth-editorial .auth-head h1 { white-space: nowrap; }

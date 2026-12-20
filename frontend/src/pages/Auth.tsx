@@ -133,9 +133,7 @@ export function LoginPage() {
     <AuthLayout>
       <div className="auth-head">
         <h1>
-          {t("auth.loginTitle")}{" "}
-          <br />
-          <em>{t("auth.loginTitle2")}</em>
+          {t("auth.loginTitle")}{" "}<em>{t("auth.loginTitle2")}</em>
         </h1>
         <p>{t("auth.loginSub")}</p>
       </div>
