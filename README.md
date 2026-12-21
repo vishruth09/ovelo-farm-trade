@@ -233,7 +233,54 @@ The tests cover:
 - profit and settlement maths;
 - the full marketplace order flow, overselling, payment idempotency, webhook signatures, disputes and refunds;
 - AI permission boundaries and "Data unavailable.";
-- IoT ingestion and sensor-offline alerts.
+- IoT ingestion and sensor-offline alerts;
+- admin "View as role" and "Log in as user": scoping, expiry, audit and blocked actions.
+
+---
+
+## Admin testing tools: "View as role" and "Log in as user"
+
+One admin account can open every role's screens without extra emails or test users.
+
+**1. Create the admin** (once). The admin signs in normally afterwards: email/phone + password, or Google.
+
+```powershell
+cd backend
+python -m app.cli create-admin --name "Your Name" --email you@example.com   # prompts for a password (min 10 characters)
+```
+
+**2. View as role (preview).** In the top bar, admins see **View as: Admin ▾**. Pick Farm Owner, Farm Manager,
+Worker, Veterinarian, Buyer or Seller. For farm roles you then pick any farm, or **No farm** to see the first-time
+screens. The app reloads with exactly that role's sidebar, dashboard and pages. An amber bar shows
+"Viewing as Seller · Exit"; Exit returns to the admin view instantly.
+
+- The browser sends `X-Ovelo-View-As` (and `X-Ovelo-View-Farm`). The server honours them **only** when the signed-in
+  token belongs to an admin; for everyone else they are ignored. They only ever narrow access: the admin gets that
+  role's permissions and, for farm roles, that role's rights on the one farm picked.
+- Previews use the admin's own account, so a preview can't record worker check-ins (that would create a worker profile
+  for the admin). Use "Log in as" on a real worker for that.
+
+**3. Log in as user.** On **Admin → Users**, each non-admin user has **Log in as**, with an optional reason. It starts a
+support session for that user, shown as "Logged in as Bina (admin: You) · ends in 30 min · Exit".
+
+- The server issues a short-lived access token that names both the user and the admin. No refresh token, and never the
+  user's password. The admin's own session stays signed in, and Exit ends the support session at once.
+- The token stops working when it expires, when Exit is pressed, when the admin signs out, or when the admin loses the
+  admin role. An admin can never log in as another admin.
+
+**Safety**
+
+- Every change (POST/PUT/PATCH/DELETE) made while viewing as a role or logged in as a user is written to the audit log
+  as `admin.switched_write`, with the real admin, the effective user and role, the endpoint, the result and the time.
+  Starting and ending sessions are logged too (`admin.view_as.*`, `admin.impersonate.*`, with the reason).
+- While switched, these are refused: changing password, email or phone; changing account roles; email/phone
+  verification; signing out devices; recording a payment as received; sandbox payment simulation.
+- The **Test the app** card on the Admin overview has one-click buttons for each role and lists recent sessions.
+
+| Setting (`backend/.env`) | Default | Meaning |
+|---|---|---|
+| `ADMIN_IMPERSONATION_ENABLED` | on, except when `ENVIRONMENT=production` | Turn both tools on or off. Set `true` to allow them in production. |
+| `IMPERSONATION_MINUTES` | `30` | How long a "Log in as" session lasts. |
 
 ---
 

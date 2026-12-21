@@ -22,11 +22,17 @@ def ensure_worker_profile(db: Session, farm_id: int, user: User, shed_ids: list[
     return w
 
 
-def worker_for_member(db: Session, farm_id: int, user: User) -> Worker:
-    """The worker profile of a worker member, created on first use (for members added before profiles existed)."""
+def worker_for_member(db: Session, farm_id: int, user: User, create: bool = True) -> Worker:
+    """The worker profile of a worker member, created on first use (for members added before profiles existed).
+    An admin previewing the worker role gets an unsaved stand-in for reading, and can't record worker actions."""
     w = db.scalar(select(Worker).where(Worker.farm_id == farm_id, Worker.user_id == user.id))
     if w is not None:
         return w
+    if user.__dict__.get("_switch") is not None:
+        if create:
+            from app.core.errors import Forbidden
+            raise Forbidden("Preview mode can't record worker actions. Use 'Log in as' on a real worker to try this.")
+        return Worker(id=-1, farm_id=farm_id, user_id=user.id, full_name=user.full_name, is_active=True)
     member = db.scalar(select(FarmMember).where(FarmMember.farm_id == farm_id, FarmMember.user_id == user.id))
     sheds = [s.shed_id for s in member.shed_access] if member else []
     return ensure_worker_profile(db, farm_id, user, sheds)

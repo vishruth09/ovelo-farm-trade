@@ -13,6 +13,10 @@ export interface User {
   roles: Role[];
   permissions: string[];
   created_at: string;
+  /** Set while an admin views as a role ("view_as") or is logged in as this user ("impersonate"). */
+  switch?: { mode: "view_as" | "impersonate"; role: Role | null; farm_id: number | null; real_admin_id: number; real_admin_name: string; expires_at: string | null } | null;
+  /** The signed-in admin may use View as / Log in as. */
+  can_switch?: boolean;
 }
 
 export interface Farm {

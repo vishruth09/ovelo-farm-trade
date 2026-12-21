@@ -17,6 +17,7 @@ import { useSyncQueue } from "../lib/offline";
 import { BrandLockup } from "./Brand";
 import { AccountMenu } from "./AccountMenu";
 import { useCart } from "../lib/cart";
+import { SwitchBanner, ViewAsSwitcher } from "./AdminSwitch";
 
 interface NavItem {
   to: string;
@@ -190,6 +191,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
           <Bell size={20} strokeWidth={1.75} aria-hidden />
           {unread && unread.count > 0 ? <span className="dot-count">{unread.count > 99 ? "99+" : unread.count}</span> : null}
         </NavLink>
+        <ViewAsSwitcher />
         <UserMenu />
       </div>
     </header>
@@ -232,6 +234,8 @@ export function Layout() {
   );
 
   return (
+    <>
+    <SwitchBanner />
     <div className={`shell${collapsed ? " is-collapsed" : ""}`}>
       <a href="#main" className="skip-link">
         {t("nav.skip")}
@@ -280,5 +284,6 @@ export function Layout() {
         </button>
       </nav>
     </div>
+    </>
   );
 }

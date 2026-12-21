@@ -7,6 +7,7 @@ import { get, post, put, qs } from "../lib/api";
 import { fmt } from "../lib/format";
 import { AdminVets } from "../components/AdminVets";
 import { AdminBuyers } from "../components/AdminBuyers";
+import { LogInAsButton, TestTheAppCard } from "../components/AdminSwitch";
 
 type Tab = "overview" | "users" | "farms" | "listings" | "verifications" | "vets" | "buyers" | "disputes" | "reviews" | "payments" | "transactions" | "anomalies" | "audit" | "settings";
 type Row = Record<string, unknown>;
@@ -58,6 +59,7 @@ function Overview({ go }: { go: (t: Tab) => void }) {
         ))}
         <Stat label={t("admin.ov.ledger_value")} value={fmt.money0(data.ledger_value)} />
       </div>
+      <TestTheAppCard />
     </>
   );
 }
@@ -125,6 +127,7 @@ function Users() {
             { key: "roles", label: t("profile.roles"), render: (r) => (r.roles as string[]).map((x) => t(`role.${x}`)).join(", ") },
             { key: "is_active", label: t("common.status"), render: (r) => <StatusBadge s={r.is_active ? "active" : "inactive"} /> },
             { key: "created_at", label: t("common.date"), render: (r) => fmt.date(r.created_at as string) },
+            { key: "login_as", label: "", render: (r) => <LogInAsButton userId={r.id as number} name={s(r.full_name)} roles={r.roles as string[]} /> },
           ]}
         />
       )}

@@ -8,7 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.api.deps import DB, CurrentUser, client_ip, user_permissions
+from app.api.deps import DB, CurrentUser, client_ip, forbid_while_switched, switch_of, user_permissions
 from app.core.config import settings
 from app.core.errors import Conflict, DomainError, NotFound, Unauthorized
 from app.core.google import verify_google_credential
@@ -73,6 +73,9 @@ class UserOut(ORM):
     roles: list[str] = []
     permissions: list[str] = []
     created_at: datetime
+    # Set only while an admin is viewing as a role or logged in as this user.
+    switch: dict | None = None
+    can_switch: bool = False  # admin, and the feature is enabled
 
 
 class TokenOut(BaseModel):
@@ -88,7 +91,23 @@ def user_out(user: User) -> UserOut:
                    email_verified_at=user.email_verified_at, phone_verified_at=user.phone_verified_at,
                    preferred_language=user.preferred_language, created_at=user.created_at,
                    has_password=bool(user.password_hash), google_linked=bool(user.google_sub),
-                   roles=user.role_codes, permissions=sorted(user_permissions(user)))
+                   roles=user.role_codes, permissions=sorted(user_permissions(user)),
+                   switch=_switch_out(user), can_switch=_can_switch(user))
+
+
+def _can_switch(user: User) -> bool:
+    sw = switch_of(user)
+    return settings.impersonation_enabled and (
+        (sw is not None and sw.mode == "view_as") or (sw is None and "admin" in user.role_codes))
+
+
+def _switch_out(user: User) -> dict | None:
+    sw = switch_of(user)
+    if sw is None:
+        return None
+    return {"mode": sw.mode, "role": sw.role, "farm_id": sw.farm_id, "real_admin_id": sw.real_admin_id,
+            "real_admin_name": sw.real_admin_name,
+            "expires_at": sw.expires_at.isoformat() if sw.expires_at else None}
 
 
 def _issue_tokens(db: Session, user: User, request: Request, device_name: str | None) -> TokenOut:
@@ -269,6 +288,8 @@ class ProfileUpdate(BaseModel):
 def update_me(body: ProfileUpdate, user: CurrentUser, db: DB):
     before = audit.snapshot(user)
     data = body.model_dump(exclude_unset=True)
+    if data.get("email") is not None or data.get("phone") is not None:
+        forbid_while_switched(user, "Changing email or phone")
     if "email" in data and data["email"] and data["email"].lower() != (user.email or ""):
         if db.scalar(select(User.id).where(func.lower(User.email) == data["email"].lower(), User.id != user.id)):
             raise Conflict("Email already in use")
@@ -296,6 +317,7 @@ class RoleAddIn(BaseModel):
 
 @router.post("/me/roles", response_model=UserOut)
 def add_my_role(body: RoleAddIn, user: CurrentUser, db: DB):
+    forbid_while_switched(user, "Changing account roles")
     if body.role not in SELF_SERVICE_ROLES:
         raise DomainError("This role cannot be self-assigned")
     grant_role(db, user, body.role)
@@ -320,6 +342,7 @@ class PasswordChangeIn(BaseModel):
 
 @router.post("/change-password", status_code=204)
 def change_password(body: PasswordChangeIn, user: CurrentUser, request: Request, db: DB):
+    forbid_while_switched(user, "Changing the password")
     if user.password_hash and not verify_password(body.current_password or "", user.password_hash):
         raise DomainError("Current password is incorrect")
     user.password_hash = hash_password(body.new_password)
@@ -362,6 +385,7 @@ def list_sessions(user: CurrentUser, request: Request, db: DB):
 
 @router.delete("/sessions/{session_id}", status_code=204)
 def revoke_session(session_id: int, user: CurrentUser, db: DB):
+    forbid_while_switched(user, "Signing out devices")
     s = db.get(UserSession, session_id)
     if not s or s.user_id != user.id:
         raise NotFound("Session not found")
@@ -457,6 +481,7 @@ class CodeIn(BaseModel):
 
 @router.post("/verify/{channel}/request", response_model=DevCodeOut, dependencies=[Depends(rate_limit("verify", 5))])
 def verification_request(channel: Literal["email", "phone"], user: CurrentUser, db: DB):
+    forbid_while_switched(user, "Verifying email or phone")
     target = user.email if channel == "email" else user.phone
     if not target:
         raise DomainError(f"Add a {channel} to your profile first")
@@ -468,6 +493,7 @@ def verification_request(channel: Literal["email", "phone"], user: CurrentUser, 
 
 @router.post("/verify/{channel}/confirm", response_model=UserOut)
 def verification_confirm(channel: Literal["email", "phone"], body: CodeIn, user: CurrentUser, db: DB):
+    forbid_while_switched(user, "Verifying email or phone")
     tok = _consume_token(db, user, f"{channel}_verify", body.code)
     target = user.email if channel == "email" else user.phone
     if tok.target != target:

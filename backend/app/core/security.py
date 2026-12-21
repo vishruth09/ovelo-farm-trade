@@ -40,6 +40,22 @@ def create_access_token(user_id: int, session_id: int, roles: list[str]) -> str:
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
 
 
+def create_impersonation_token(user_id: int, session_id: int, admin_id: int, admin_session_id: int,
+                               minutes: int) -> str:
+    """Short-lived access token for an admin acting as a user. It names both people and has no refresh token."""
+    now = utcnow()
+    payload = {
+        "sub": str(user_id),
+        "sid": session_id,
+        "imp": admin_id,
+        "imp_sid": admin_session_id,
+        "iat": int(now.timestamp()),
+        "exp": int((now + timedelta(minutes=minutes)).timestamp()),
+        "typ": "access",
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
 def decode_access_token(token: str) -> dict:
     payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
     if payload.get("typ") != "access":

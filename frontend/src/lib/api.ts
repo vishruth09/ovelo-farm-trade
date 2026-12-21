@@ -1,4 +1,5 @@
 /** Thin fetch wrapper for the FastAPI backend: bearer tokens, one transparent refresh, typed errors. */
+import { switchHeaders, switchStore } from "./switch";
 
 const BASE = (import.meta.env.VITE_API_BASE as string | undefined) || "/api/v1";
 const ACCESS = "ovelo.access";
@@ -95,11 +96,14 @@ function toError(status: number, body: unknown): ApiError {
   return new ApiError(status, detail, b?.code);
 }
 
-type Opts = { method?: string; body?: unknown; headers?: Record<string, string>; form?: FormData; auth?: boolean };
+/** own: send the admin's own identity even while viewing as a role (admin-only lists in the switcher). */
+type Opts = { method?: string; body?: unknown; headers?: Record<string, string>; form?: FormData; auth?: boolean; own?: boolean };
 
 export async function api<T = unknown>(path: string, opts: Opts = {}, retried = false): Promise<T> {
-  const headers: Record<string, string> = { Accept: "application/json", ...(opts.headers || {}) };
-  if (opts.auth !== false && tokens.access) headers.Authorization = `Bearer ${tokens.access}`;
+  const sw = switchHeaders(opts.own);
+  const headers: Record<string, string> = { Accept: "application/json", ...(opts.auth !== false ? sw.headers : {}), ...(opts.headers || {}) };
+  const bearer = sw.bearer || tokens.access;
+  if (opts.auth !== false && bearer) headers.Authorization = `Bearer ${bearer}`;
   let body: BodyInit | undefined;
   if (opts.form) body = opts.form;
   else if (opts.body !== undefined) {
@@ -111,6 +115,12 @@ export async function api<T = unknown>(path: string, opts: Opts = {}, retried = 
     res = await fetch(`${BASE}${path}`, { method: opts.method || (body ? "POST" : "GET"), headers, body });
   } catch {
     throw new ApiError(0, "No connection. Check your internet and try again.", "offline");
+  }
+  if (res.status === 401 && opts.auth !== false && sw.bearer) {
+    // the support session expired or was ended: back to the admin's own session
+    switchStore.setSupport(null);
+    window.location.assign("/admin?ended=support");
+    throw new ApiError(401, "Support session ended");
   }
   if (res.status === 401 && opts.auth !== false && !retried && tokens.refresh) {
     if (await refreshTokens()) return api<T>(path, opts, true);
@@ -145,7 +155,9 @@ export function newId(): string {
 
 /** Authenticated file download/view (documents are access-controlled, so <img src> cannot be used directly). */
 export async function fetchBlobUrl(path: string): Promise<string> {
-  const res = await fetch(`${BASE}${path}`, { headers: tokens.access ? { Authorization: `Bearer ${tokens.access}` } : {} });
+  const sw = switchHeaders();
+  const bearer = sw.bearer || tokens.access;
+  const res = await fetch(`${BASE}${path}`, { headers: { ...sw.headers, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) } });
   if (!res.ok) throw new ApiError(res.status, "Could not load file");
   return URL.createObjectURL(await res.blob());
 }

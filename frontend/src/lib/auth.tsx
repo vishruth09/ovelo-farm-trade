@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, post, setAuthLostHandler, tokens } from "./api";
+import { exitSupport, exitViewAs, switchStore } from "./switch";
 import type { Role, User } from "./types";
 
 interface TokenOut {
@@ -79,6 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [qc]);
 
   const logout = useCallback(async () => {
+    // Signing out while switched only leaves the switched view; the admin stays signed in.
+    if (switchStore.support()) return exitSupport();
+    if (switchStore.viewAs()) return exitViewAs();
     try {
       if (tokens.refresh) await post("/auth/logout", { refresh_token: tokens.refresh });
     } catch {

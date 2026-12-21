@@ -155,6 +155,8 @@ def vet_dashboard(user: CurrentUser, db: DB):
         VetFarmLink.vet_user_id == user.id, VetFarmLink.status == "pending", VetFarmLink.initiated_by == "vet")) or 0
     member_farms = set(db.scalars(select(FarmMember.farm_id).where(FarmMember.user_id == user.id, FarmMember.is_active,
                                                                    FarmMember.role == "veterinarian")))
+    if user.__dict__.get("_switch") is not None and user.__dict__["_switch"].mode == "view_as":
+        member_farms = set(accessible_farm_ids(db, user))  # an admin previewing the vet screen
     farm_ids = [i for i in accessible_farm_ids(db, user) if i in member_farms]
     head = {"generated_at": utcnow().isoformat(), "verification_status": status, "is_verified": status == "verified",
             "status_note": profile.status_note if profile else None, "profile_exists": profile is not None,

@@ -13,7 +13,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import DB, CurrentUser, FarmAccess, get_shed_in_farm, resolve_farm_access
+from app.api.deps import DB, CurrentUser, FarmAccess, accessible_farm_ids, get_shed_in_farm, resolve_farm_access, switch_of
 from app.api.v1.farms import farm_access
 from app.core.errors import Conflict, DomainError, Forbidden
 from app.core.permissions import CAP_OPS
@@ -410,6 +410,10 @@ def worker_dashboard(user: CurrentUser, db: DB, farm_id: int | None = None):
         .where(FarmMember.user_id == user.id, FarmMember.is_active, FarmMember.role == "worker",
                Farm.status == "active").order_by(Farm.name)).all()
     farms = [{"id": i, "name": n} for i, n in memberships]
+    sw = switch_of(user)
+    if sw and sw.mode == "view_as":  # an admin previewing the worker screen sees the farm they picked
+        farms = [{"id": f.id, "name": f.name} for f in db.scalars(select(Farm).where(
+            Farm.id.in_(accessible_farm_ids(db, user)))) if sw.role == "worker"]
     first_name = (user.full_name or "").split(" ")[0]
     if farm_id is None:
         if not farms:
@@ -417,7 +421,7 @@ def worker_dashboard(user: CurrentUser, db: DB, farm_id: int | None = None):
         farm_id = farms[0]["id"]
     access = _require_worker(resolve_farm_access(db, user, farm_id))
     farm, today, now = access.farm, date.today(), utcnow()
-    worker = worker_for_member(db, farm.id, user)
+    worker = worker_for_member(db, farm.id, user, create=not switch_of(user))
     db.commit()  # the profile may have just been created
 
     sheds = _my_sheds(db, access)

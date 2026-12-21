@@ -79,6 +79,16 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.ENVIRONMENT == "production"
 
+    # Admin "View as role" and "Log in as user". Unset = on everywhere except production.
+    ADMIN_IMPERSONATION_ENABLED: bool | None = None
+    IMPERSONATION_MINUTES: int = 30
+
+    @property
+    def impersonation_enabled(self) -> bool:
+        if self.ADMIN_IMPERSONATION_ENABLED is not None:
+            return self.ADMIN_IMPERSONATION_ENABLED
+        return not self.is_production
+
 
 @lru_cache
 def get_settings() -> Settings:

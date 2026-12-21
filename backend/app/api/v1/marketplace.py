@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, or_, select
 
-from app.api.deps import DB, CurrentUser, is_admin, require_permission
+from app.api.deps import DB, CurrentUser, forbid_while_switched, is_admin, require_permission
 from app.core.config import settings
 from app.core.errors import Conflict, DomainError, Forbidden, NotFound
 from app.core.security import utcnow
@@ -537,6 +537,7 @@ class ReceivedIn(BaseModel):
 @router.post("/orders/{order_id}/payments/{payment_id}/confirm-received")
 def confirm_received(order_id: int, payment_id: int, body: ReceivedIn, user: CurrentUser, db: DB):
     """Manual provider: the seller confirms they received the money outside Ovelo."""
+    forbid_while_switched(user, "Recording a payment as received")
     pay = db.get(PaymentReference, payment_id)
     if not pay or pay.order_id != order_id or pay.payee_id != user.id:
         raise NotFound("Payment not found")
@@ -582,6 +583,7 @@ class SandboxSimIn(BaseModel):
 @router.post("/payments/sandbox/simulate")
 async def sandbox_simulate(body: SandboxSimIn, user: CurrentUser, db: DB):
     """Development only: acts as the sandbox provider's checkout page completing, sending a signed webhook."""
+    forbid_while_switched(user, "Recording a payment")
     if settings.is_production:
         raise NotFound("Not found")
     pay = db.scalar(select(PaymentReference).where(PaymentReference.provider == "sandbox",

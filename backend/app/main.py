@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
 
 from app.api.v1 import admin, ai, analytics, auth, farms, finance, health, inventory, iot, marketplace, operations
-from app.api.v1 import buyer, jobs, owner_dashboard, platform, vet, worker_dashboard, workforce
+from app.api.v1 import admin_switch, buyer, jobs, owner_dashboard, platform, vet, worker_dashboard, workforce
 from app.core.config import settings
 from app.core.errors import register_error_handlers
 from app.db.session import SessionLocal, engine
@@ -52,6 +52,37 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_cr
                    allow_methods=["*"], allow_headers=["*"])
 
 
+WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _record_switched_write(sw, request: Request, status: int) -> None:
+    from app.models import AuditLog
+    with SessionLocal() as db:
+        db.add(AuditLog(user_id=sw.real_admin_id, farm_id=sw.farm_id, action="admin.switched_write",
+                        entity_type="request", entity_id=request.method,
+                        after={"mode": sw.mode, "real_admin_id": sw.real_admin_id,
+                               "effective_user_id": getattr(request.state, "user_id", None),
+                               "effective_role": sw.role, "method": request.method, "path": request.url.path,
+                               "status": status},
+                        ip_address=request.client.host if request.client else None))
+        db.commit()
+
+
+@app.middleware("http")
+async def audit_switched_writes(request: Request, call_next):
+    """Every change made while an admin views as a role or is logged in as a user is written to the audit log
+    with the real admin, the effective user/role, the endpoint and the result."""
+    response = await call_next(request)
+    sw = getattr(request.state, "switch", None)
+    if sw is not None and request.method in WRITE_METHODS:
+        from starlette.concurrency import run_in_threadpool
+        try:
+            await run_in_threadpool(_record_switched_write, sw, request, response.status_code)
+        except Exception:
+            log.exception("could not audit a switched write")
+    return response
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     rid = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
@@ -69,7 +100,7 @@ async def security_headers(request: Request, call_next):
 
 api = APIRouter(prefix=settings.API_PREFIX)
 for module in (auth, farms, operations, health, workforce, inventory, finance, analytics, owner_dashboard,
-               worker_dashboard, jobs, vet, buyer, ai, iot, marketplace, platform, admin):
+               worker_dashboard, jobs, vet, buyer, ai, iot, marketplace, platform, admin, admin_switch):
     api.include_router(module.router)
 
 

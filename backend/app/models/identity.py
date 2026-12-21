@@ -31,6 +31,10 @@ class User(TimestampMixin, Base):
 
     @property
     def role_codes(self) -> list[str]:
+        # An admin previewing another role ("View as") gets only that role for the current request.
+        override = self.__dict__.get("_role_override")
+        if override is not None:
+            return list(override)
         return sorted(ur.role.code for ur in self.roles)
 
 
