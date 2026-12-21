@@ -159,7 +159,35 @@ export interface Listing {
   version: number;
   seller_name: string;
   seller_badges: string[];
-  seller_rating: { average: string | null; reviews: number } | null;
+  seller_rating: { average: string | null; reviews: number; completed_orders?: number } | null;
+  subcategory?: string | null;
+  attributes?: Record<string, string> | null;
+  restricted?: boolean;
+  created_at?: string;
+  updated_at?: string | null;
+  saved?: boolean;
+  mine?: boolean;
+  available?: boolean;
+}
+
+export interface CategoryAttr {
+  key: string;
+  label: string;
+  type: "text" | "number" | "select";
+  unit?: string;
+  options?: string[];
+}
+
+export interface MarketCategory {
+  code: string;
+  name: string;
+  restricted: boolean;
+  restriction_note: string | null;
+  attributes: CategoryAttr[];
+  is_active: boolean;
+  sort_order?: number;
+  active_listings?: number;
+  children: MarketCategory[];
 }
 
 export interface Order {

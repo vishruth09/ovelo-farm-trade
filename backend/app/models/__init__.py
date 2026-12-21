@@ -24,3 +24,7 @@ from app.models.platform import (  # noqa: F401
 )
 from app.models.jobs import JobApplication, JobInvite, JobOpening, WorkerProfile  # noqa: F401
 from app.models.vet import VetFarmLink, VetProfile, VetVerificationEvent  # noqa: F401
+from app.models.buyer import (  # noqa: F401
+    BuyerVerificationEvent, CartItem, DeliveryAddress, ListingView, MarketCategory, SavedListing, SavedSearch,
+    SavedSeller,
+)

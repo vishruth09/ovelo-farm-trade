@@ -8,12 +8,13 @@ from sqlalchemy import (
     Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text,
     UniqueConstraint, func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy import text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, Money, TimestampMixin, VersionedMixin
 from app.models._common import check_in, check_nonneg
+from app.models.buyer import BUYER_STATUSES, BUYER_TYPES
 
 PRODUCT_CATEGORIES = ("live_birds", "eggs", "chicks", "meat", "feed", "medicine", "equipment", "manure", "other")
 UNITS = ("kg", "bird", "tray", "dozen", "piece", "bag", "litre", "box")
@@ -44,7 +45,10 @@ class SellerProfile(TimestampMixin, Base):
 
 class BuyerProfile(TimestampMixin, Base):
     __tablename__ = "buyer_profiles"
-    __table_args__ = (check_in("buyer_type", ("household", "business")),)
+    __table_args__ = (
+        check_in("buyer_type", BUYER_TYPES),
+        check_in("verification_status", BUYER_STATUSES),
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     buyer_type: Mapped[str] = mapped_column(String(20), nullable=False)
     business_name: Mapped[str | None] = mapped_column(String(150))
@@ -53,6 +57,21 @@ class BuyerProfile(TimestampMixin, Base):
     district: Mapped[str | None] = mapped_column(String(120))
     state: Mapped[str | None] = mapped_column(String(120))
     pincode: Mapped[str | None] = mapped_column(String(12))
+    # Stage 1 buyer workspace
+    city: Mapped[str | None] = mapped_column(String(120))
+    contact_phone: Mapped[str | None] = mapped_column(String(20))
+    billing_address: Mapped[str | None] = mapped_column(Text)
+    business_registration_number: Mapped[str | None] = mapped_column(String(60))
+    preferred_categories: Mapped[list[str]] = mapped_column(ARRAY(String(40)), nullable=False, server_default="{}")
+    preferred_locations: Mapped[list[str]] = mapped_column(ARRAY(String(120)), nullable=False, server_default="{}")
+    preferred_language: Mapped[str | None] = mapped_column(String(10))
+    purchase_volume_note: Mapped[str | None] = mapped_column(String(300))
+    document_ids: Mapped[list[int]] = mapped_column(ARRAY(Integer), nullable=False, server_default="{}")
+    verification_status: Mapped[str] = mapped_column(String(15), nullable=False, default="not_submitted",
+                                                     server_default="not_submitted")
+    status_note: Mapped[str | None] = mapped_column(Text)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Product(TimestampMixin, Base):
@@ -79,6 +98,7 @@ class Listing(VersionedMixin, TimestampMixin, Base):
         check_nonneg("delivery_fee"),
         CheckConstraint("allows_delivery OR allows_pickup", name="has_fulfillment"),
         Index("ix_listings_search", "status", "category", "state", "district"),
+        Index("ix_listings_subcategory", "subcategory"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="RESTRICT"), nullable=False, index=True)
@@ -100,6 +120,8 @@ class Listing(VersionedMixin, TimestampMixin, Base):
     pincode: Mapped[str | None] = mapped_column(String(12))
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="active", server_default="active")
     moderation_note: Mapped[str | None] = mapped_column(Text)
+    subcategory: Mapped[str | None] = mapped_column(String(40))
+    attributes: Mapped[dict | None] = mapped_column(JSONB)
 
 
 class Order(VersionedMixin, TimestampMixin, Base):

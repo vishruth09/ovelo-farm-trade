@@ -12,10 +12,12 @@ from app.core.config import settings
 from app.core.errors import Conflict, DomainError, Forbidden, NotFound
 from app.core.security import utcnow
 from app.models import (
-    BuyerProfile, Dispute, Listing, Order, PaymentEvent, PaymentReference, Product, Review, SellerProfile, Transaction,
+    BuyerProfile, CartItem, DeliveryAddress, Dispute, Listing, Order, PaymentEvent, PaymentReference, Product, Review, SellerProfile, Transaction,
     User, Verification,
 )
+from app.models.buyer import BUYER_TYPES, INDIVIDUAL_TYPES
 from app.models.marketplace import PRODUCT_CATEGORIES, UNITS
+from app.services import buyer as bs
 from app.schemas.common import ORM, Dec
 from app.services import audit
 from app.services.orders import (
@@ -63,7 +65,7 @@ class SellerProfileIO(ORM):
 
 
 class BuyerProfileIO(ORM):
-    buyer_type: Literal["household", "business"]
+    buyer_type: Literal[BUYER_TYPES]
     business_name: str | None = None
     tax_id: str | None = Field(default=None, max_length=30)
     default_address: str | None = None
@@ -97,7 +99,7 @@ def get_buyer_profile(db: DB, user: User = Depends(BuyerUser)):
 
 @router.put("/marketplace/buyer-profile", response_model=BuyerProfileIO)
 def put_buyer_profile(body: BuyerProfileIO, db: DB, user: User = Depends(BuyerUser)):
-    if body.buyer_type == "business" and not body.business_name:
+    if body.buyer_type not in INDIVIDUAL_TYPES and not body.business_name:
         raise DomainError("Business name is required for business buyers")
     p = db.get(BuyerProfile, user.id) or BuyerProfile(user_id=user.id)
     for k, v in body.model_dump().items():
@@ -164,6 +166,8 @@ class ListingIn(BaseModel):
     state: str | None = None
     pincode: str | None = Field(default=None, pattern=r"^[0-9]{4,10}$")
     status: Literal["draft", "active"] = "active"
+    subcategory: str | None = Field(default=None, max_length=40)
+    attributes: dict | None = None
 
     @model_validator(mode="after")
     def _f(self):
@@ -182,6 +186,8 @@ class ListingUpdate(BaseModel):
     allows_pickup: bool | None = None
     delivery_fee: Decimal | None = Field(default=None, ge=0)
     status: Literal["draft", "active", "paused"] | None = None
+    subcategory: str | None = Field(default=None, max_length=40)
+    attributes: dict | None = None
     version: int
 
 
@@ -206,15 +212,20 @@ class ListingOut(ORM):
     pincode: str | None
     status: str
     moderation_note: str | None
+    subcategory: str | None = None
+    attributes: dict | None = None
     version: int
     created_at: datetime
+    updated_at: datetime | None = None
+    restricted: bool = False
     seller_name: str | None = None
     seller_badges: list[str] = []
     seller_rating: dict | None = None
 
 
-def _listing_out(db, l: Listing, detail=False) -> ListingOut:
+def _listing_out(db, l: Listing, detail=False, cats: dict | None = None) -> ListingOut:
     o = ListingOut.model_validate(l)
+    o.restricted = bs.is_restricted(cats if cats is not None else bs.category_map(db), l.category, l.subcategory)
     sp = db.get(SellerProfile, l.seller_id)
     o.seller_name = sp.business_name if sp else None
     o.seller_badges = trust_badges(db, l.seller_id)
@@ -250,7 +261,8 @@ def search_listings(db: DB, q: str | None = None, category: str | None = None, s
         stmt = stmt.where(Listing.allows_delivery)
     order = {"newest": Listing.created_at.desc(), "price_asc": Listing.price_per_unit.asc(),
              "price_desc": Listing.price_per_unit.desc()}[sort]
-    return [_listing_out(db, l) for l in db.scalars(stmt.order_by(order).limit(limit).offset(offset))]
+    cats = bs.category_map(db)
+    return [_listing_out(db, l, cats=cats) for l in db.scalars(stmt.order_by(order).limit(limit).offset(offset))]
 
 
 @router.get("/marketplace/listings/mine", response_model=list[ListingOut])
@@ -274,9 +286,12 @@ def create_listing(body: ListingIn, db: DB, user: User = Depends(SellerUser)):
         raise NotFound("Product not found")
     if body.min_order_qty > body.quantity_available and body.status == "active":
         raise DomainError("Minimum order is more than the available quantity")
-    l = Listing(seller_id=user.id, category=p.category, unit=p.unit, **body.model_dump())
+    data = body.model_dump()
+    data["subcategory"], data["attributes"] = bs.clean_taxonomy(db, p.category, body.subcategory, body.attributes)
+    l = Listing(seller_id=user.id, category=p.category, unit=p.unit, **data)
     db.add(l)
     db.flush()
+    bs.notify_saved_search_matches(db, l)
     audit.record(db, user_id=user.id, action="listing.create", entity_type="listing", entity_id=l.id,
                  after=audit.snapshot(l))
     db.commit()
@@ -293,13 +308,20 @@ def update_listing(listing_id: int, body: ListingUpdate, db: DB, user: User = De
     if l.version != body.version:
         raise Conflict("This listing was changed elsewhere. Reload and try again.")
     before = audit.snapshot(l)
-    for k, v in body.model_dump(exclude_unset=True, exclude={"version"}).items():
+    was_available = l.status == "active" and l.quantity_available > 0
+    changes = body.model_dump(exclude_unset=True, exclude={"version"})
+    if "subcategory" in changes or "attributes" in changes:
+        changes["subcategory"], changes["attributes"] = bs.clean_taxonomy(
+            db, l.category, changes.get("subcategory", l.subcategory), changes.get("attributes", l.attributes))
+    for k, v in changes.items():
         setattr(l, k, v)
     if not (l.allows_delivery or l.allows_pickup):
         raise DomainError("Allow delivery, pickup or both")
     if l.status == "sold_out" and l.quantity_available > 0:
         l.status = "active"
     db.flush()
+    if not was_available:
+        bs.notify_saved_search_matches(db, l)
     audit.record(db, user_id=user.id, action="listing.update", entity_type="listing", entity_id=l.id, before=before,
                  after=audit.snapshot(l))
     db.commit()
@@ -334,6 +356,7 @@ class OrderIn(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1, max_length=50)
     fulfillment: Literal["delivery", "pickup"]
     delivery_address: str | None = Field(default=None, max_length=1000)
+    delivery_address_id: int | None = None
     buyer_note: str | None = Field(default=None, max_length=1000)
 
 
@@ -399,9 +422,19 @@ def _get_order(db, user: User, order_id: int) -> Order:
 def create_order(body: OrderIn, db: DB, user: User = Depends(BuyerUser),
                  idempotency_key: str = Header(..., alias="Idempotency-Key", min_length=8, max_length=100)):
     """Idempotent: retrying with the same Idempotency-Key returns the original order."""
-    o, _ = place_order(db, user, items=[(i.listing_id, i.quantity) for i in body.items], fulfillment=body.fulfillment,
-                       delivery_address=body.delivery_address, buyer_note=body.buyer_note,
-                       idempotency_key=idempotency_key)
+    address = body.delivery_address
+    if body.fulfillment == "delivery" and body.delivery_address_id:
+        a = db.get(DeliveryAddress, body.delivery_address_id)
+        if not a or a.user_id != user.id:
+            raise NotFound("Address not found")
+        address = a.formatted()
+    o, created = place_order(db, user, items=[(i.listing_id, i.quantity) for i in body.items],
+                             fulfillment=body.fulfillment, delivery_address=address, buyer_note=body.buyer_note,
+                             idempotency_key=idempotency_key)
+    if created:  # ordered lines leave the server cart; "saved for later" lines stay
+        for item in db.scalars(select(CartItem).where(CartItem.user_id == user.id, CartItem.saved_for_later.is_(False),
+                                                      CartItem.listing_id.in_([i.listing_id for i in body.items]))):
+            db.delete(item)
     db.commit()
     return _order_out(db, o, user)
 

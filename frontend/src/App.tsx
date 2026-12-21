@@ -22,9 +22,9 @@ const WorkersPage = lazy(() => import("./pages/Operations").then((m) => ({ defau
 const FinancePage = lazy(() => import("./pages/Finance").then((m) => ({ default: m.FinancePage })));
 const AnalyticsPage = lazy(() => import("./pages/Finance").then((m) => ({ default: m.AnalyticsPage })));
 const SensorsPage = lazy(() => import("./pages/Finance").then((m) => ({ default: m.SensorsPage })));
-const MarketPage = lazy(() => import("./pages/Market").then((m) => ({ default: m.MarketPage })));
-const ListingPage = lazy(() => import("./pages/Market").then((m) => ({ default: m.ListingPage })));
-const CartPage = lazy(() => import("./pages/Market").then((m) => ({ default: m.CartPage })));
+const MarketPage = lazy(() => import("./pages/Shop").then((m) => ({ default: m.MarketPage })));
+const ListingPage = lazy(() => import("./pages/Shop").then((m) => ({ default: m.ListingPage })));
+const CartPage = lazy(() => import("./pages/Shop").then((m) => ({ default: m.CartPage })));
 const OrdersPage = lazy(() => import("./pages/Market").then((m) => ({ default: m.OrdersPage })));
 const OrderPage = lazy(() => import("./pages/Market").then((m) => ({ default: m.OrderPage })));
 const SellerPage = lazy(() => import("./pages/Market").then((m) => ({ default: m.SellerPage })));
@@ -38,6 +38,10 @@ const VetFarmsPage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.
 const VetConnectionsPage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.VetConnectionsPage })));
 const VetProfilePage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.VetProfilePage })));
 const FarmVetsPage = lazy(() => import("./pages/Vet").then((m) => ({ default: m.FarmVetsPage })));
+const BuyerProfilePage = lazy(() => import("./pages/Buyer").then((m) => ({ default: m.BuyerProfilePage })));
+const SavedPage = lazy(() => import("./pages/Buyer").then((m) => ({ default: m.SavedPage })));
+const SuppliersPage = lazy(() => import("./pages/Buyer").then((m) => ({ default: m.SuppliersPage })));
+const SupplierPage = lazy(() => import("./pages/Buyer").then((m) => ({ default: m.SupplierPage })));
 const AdminPage = lazy(() => import("./pages/Admin").then((m) => ({ default: m.AdminPage })));
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -100,6 +104,10 @@ export default function App() {
           <Route path="farm/vets" element={<FarmVetsPage />} />
           <Route path="market" element={<MarketPage />} />
           <Route path="market/listings/:id" element={<ListingPage />} />
+          <Route path="market/suppliers" element={<SuppliersPage />} />
+          <Route path="market/suppliers/:id" element={<SupplierPage />} />
+          <Route path="saved" element={<RequireRole roles={["buyer", "seller"]}><SavedPage /></RequireRole>} />
+          <Route path="buyer/profile" element={<RequireRole roles={["buyer"]}><BuyerProfilePage /></RequireRole>} />
           <Route path="cart" element={<CartPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="orders/:id" element={<OrderPage />} />

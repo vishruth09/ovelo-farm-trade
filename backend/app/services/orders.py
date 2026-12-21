@@ -101,11 +101,15 @@ def place_order(db: Session, buyer: User, *, items: list[tuple[int, Decimal]], f
     subtotal = Decimal(0)
     delivery_fee = Decimal(0)
     from app.models import OrderItem, Product
+    from app.services.buyer import category_map, is_restricted
+    cats = category_map(db)
     for lid, qty in items:
         l = listings[lid]
         qty = Decimal(qty)
         if l.status != "active":
             raise DomainError(f"'{l.title}' is not available")
+        if is_restricted(cats, l.category, l.subcategory):
+            raise DomainError(f"'{l.title}' is a regulated product and can't be bought through checkout")
         if fulfillment == "delivery" and not l.allows_delivery:
             raise DomainError(f"'{l.title}' is pickup only")
         if fulfillment == "pickup" and not l.allows_pickup:

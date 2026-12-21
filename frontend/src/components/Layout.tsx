@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BadgeCheck, Bell, Briefcase, Link2, Building2, CirclePlus, HardHat, House, Inbox, IndianRupee, LayoutDashboard, LineChart, ListChecks,
+  BadgeCheck, Bell, Bookmark, Briefcase, Link2, Building2, CirclePlus, HardHat, House, Inbox, IndianRupee, LayoutDashboard, LineChart, ListChecks,
   Menu, Package, PanelLeftClose, PanelLeftOpen, Radio, Receipt, ShieldCheck, ShoppingBasket, ShoppingCart,
   Stethoscope, Store, User, UserPlus, Wrench, X, type LucideIcon,
 } from "lucide-react";
@@ -80,9 +80,25 @@ function useNav(): { section: string; items: NavItem[] }[] {
     if (business.length) sections.push({ section: t("nav.sectionBusiness"), items: business });
   }
   const market: NavItem[] = [];
-  if (hasRole("buyer") || !isFarmUser(user)) {
+  const buyerWorkspace = hasRole("buyer") && !isFarmUser(user) && !hasRole("veterinarian");
+  if (buyerWorkspace) {
+    // Buyer workspace: only pages that work today are listed.
+    sections.push({ section: t("bw.nav.workspace"), items: [
+      { to: "/", icon: LayoutDashboard, label: t("nav.dashboard"), primary: true },
+      { to: "/market", icon: ShoppingCart, label: t("nav.market"), primary: true },
+      { to: "/market/suppliers", icon: Building2, label: t("shop.findSuppliers") },
+    ] });
+    sections.push({ section: t("bw.nav.purchasing"), items: [
+      { to: "/cart", icon: ShoppingBasket, label: t("nav.cart"), primary: true },
+      { to: "/saved", icon: Bookmark, label: t("bw.savedTitle") },
+    ] });
+    sections.push({ section: t("bw.nav.orders"), items: [{ to: "/orders", icon: Receipt, label: t("nav.myOrders"), primary: true }] });
+    sections.push({ section: t("vw.nav.account"), items: [{ to: "/buyer/profile", icon: BadgeCheck, label: t("bw.profileTitle") }] });
+  } else if (hasRole("buyer") || !isFarmUser(user)) {
     market.push({ to: "/market", icon: ShoppingCart, label: t("nav.market"), primary: !isFarmUser(user) });
+    market.push({ to: "/market/suppliers", icon: Building2, label: t("shop.findSuppliers") });
     market.push({ to: "/cart", icon: ShoppingBasket, label: t("nav.cart"), primary: !isFarmUser(user) });
+    if (hasRole("buyer", "seller")) market.push({ to: "/saved", icon: Bookmark, label: t("bw.savedTitle") });
     market.push({ to: "/orders", icon: Receipt, label: t("nav.myOrders"), primary: !isFarmUser(user) });
   }
   if (hasRole("seller")) {
@@ -97,7 +113,7 @@ function useNav(): { section: string; items: NavItem[] }[] {
 function SidebarItem({ item, collapsed }: { item: NavItem; collapsed?: boolean }) {
   const Ico = item.icon;
   return (
-    <NavLink to={item.to} end={item.to === "/"} className="nav-link" title={collapsed ? item.label : undefined} aria-label={collapsed ? item.label : undefined}>
+    <NavLink to={item.to} end={item.to === "/" || item.to === "/market"} className="nav-link" title={collapsed ? item.label : undefined} aria-label={collapsed ? item.label : undefined}>
       <Ico size={20} strokeWidth={1.75} className="nav-icon" aria-hidden />
       <span className="nav-label">{item.label}</span>
     </NavLink>
@@ -145,7 +161,8 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
   const t = useT();
   const { user } = useAuth();
   const canAddFarm = !!user && (user.roles.includes("farm_owner") || user.roles.includes("admin"));
-  const cart = useCart();
+  const { data: cart } = useCart(!!user && (user.roles.includes("buyer") || user.roles.includes("seller")));
+  const cartCount = cart?.count ?? 0;
   const { data: unread } = useQuery({
     queryKey: ["unread"],
     queryFn: () => get<{ count: number }>("/notifications/unread-count"),
@@ -163,10 +180,10 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
       <FarmSwitcher canAddFarm={canAddFarm} />
       <div className="topbar-right">
         <SyncIndicator />
-        {cart.items.length > 0 && (
-          <NavLink to="/cart" className="icon-btn" aria-label={t("nav.cart")} title={t("nav.cart")}>
+        {cartCount > 0 && (
+          <NavLink to="/cart" className="icon-btn" aria-label={t("bw.cartCount", { n: cartCount })} title={t("bw.cartCount", { n: cartCount })}>
             <ShoppingBasket size={20} strokeWidth={1.75} aria-hidden />
-            <span className="dot-count">{cart.items.length}</span>
+            <span className="dot-count">{cartCount}</span>
           </NavLink>
         )}
         <NavLink to="/notifications" className="icon-btn" aria-label={t("nav.notificationsCount", { n: unread?.count ?? 0 })} title={t("nav.notificationsCount", { n: unread?.count ?? 0 })}>
@@ -251,7 +268,7 @@ export function Layout() {
         {primary.map((i) => {
           const Ico = i.icon;
           return (
-            <NavLink key={i.to} to={i.to} end={i.to === "/"} className="bottom-link">
+            <NavLink key={i.to} to={i.to} end={i.to === "/" || i.to === "/market"} className="bottom-link">
               <Ico size={22} strokeWidth={1.75} aria-hidden />
               <span>{i.label}</span>
             </NavLink>

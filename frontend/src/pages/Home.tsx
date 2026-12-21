@@ -13,6 +13,7 @@ import { BatchCountdown, KpiPreview, ListForSaleButton, OwnerExtraCards, SetupCh
 import { HiringCard } from "./Jobs";
 import { RoleGreeting } from "../components/RoleBadge";
 import { VetHome } from "./Vet";
+import { BuyerHome } from "./Buyer";
 import { QuickActions } from "../components/QuickActions";
 import { BrandLogo } from "../components/Brand";
 import { Bell, Bird, Briefcase, ClipboardList, Droplets, UserRound, HeartPulse, IndianRupee, ListChecks, Radio, Stethoscope, Users, Wheat, Wrench } from "lucide-react";
@@ -59,6 +60,7 @@ export function HomePage() {
   if (!isFarmUser(user)) {
     if (hasRole("admin")) return <Navigate to="/admin" replace />;
     if (hasRole("seller") && !hasRole("buyer")) return <Navigate to="/seller" replace />;
+    if (hasRole("buyer")) return <BuyerHome />;
     return <Navigate to="/market" replace />;
   }
   if (farms.length && !farm) return <Loading />; // the selected farm is picked one render after the list arrives

@@ -42,7 +42,7 @@ from app.core.ratelimit import limiter  # noqa: E402
 from app.db.session import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 
-KEEP = {"roles", "permissions", "role_permissions", "alembic_version"}
+KEEP = {"roles", "permissions", "role_permissions", "alembic_version", "market_categories"}
 
 
 @pytest.fixture(scope="session", autouse=True)
