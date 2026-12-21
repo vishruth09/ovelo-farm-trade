@@ -121,8 +121,8 @@ export function ViewAsSwitcher() {
   const current = user.switch?.mode === "view_as" && user.switch.role ? user.switch.role : "admin";
   return (
     <div className="sw-switcher" ref={box}>
-      <button type="button" className="sw-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={t("sw.viewAsHint")}>
-        <Eye size={16} aria-hidden /> <span className="sw-trigger-label">{t("sw.viewAs")}:</span> <strong>{t(`role.${current}`)}</strong>
+      <button type="button" className="sw-trigger" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} title={t("sw.viewAsHint")} aria-label={`${t("sw.viewAs")}: ${t(`role.${current}`)}`}>
+        <Eye size={16} aria-hidden /> <span className="sw-trigger-label">{t("sw.viewAs")}:</span> <strong className="sw-trigger-role">{t(`role.${current}`)}</strong>
         <ChevronDown size={14} aria-hidden className={open ? "sw-chev open" : "sw-chev"} />
       </button>
       {open && (

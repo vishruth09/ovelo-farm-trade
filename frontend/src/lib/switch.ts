@@ -37,6 +37,11 @@ export const switchStore = {
   setSupport: (s: Support | null) => (s ? sessionStorage.setItem(IMP_KEY, JSON.stringify(s)) : sessionStorage.removeItem(IMP_KEY)),
 };
 
+/** Records queued offline during a switched view belong to that view only. */
+function dropSwitchedQueue() {
+  sessionStorage.removeItem("ovelo.syncQueue.switched");
+}
+
 /** Headers for the current mode. `own` = the admin's own identity (used to load admin-only lists while previewing). */
 export function switchHeaders(own = false): { bearer?: string; headers: Record<string, string> } {
   if (own) return { headers: {} };
@@ -51,12 +56,15 @@ export function switchHeaders(own = false): { bearer?: string; headers: Record<s
 
 /** Full reload: every cached query and the farm/role-dependent layout start fresh in the new identity. */
 export function reloadTo(path: string) {
+  dropSwitchedQueue();
   window.location.assign(path);
 }
 
 /* ------------------------------------------------------------------ actions (call the server, then reload) */
 
 export async function startViewAs(v: ViewAs) {
+  const prev = switchStore.viewAs();
+  if (prev) await api(`/admin/view-as/end?role=${prev.role}`, { method: "POST", body: {}, own: true }).catch(() => undefined);
   await api("/admin/view-as", { method: "POST", body: v, own: true }); // recorded in the audit log
   switchStore.setSupport(null);
   switchStore.setViewAs(v);

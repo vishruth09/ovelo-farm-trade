@@ -2045,7 +2045,10 @@ html.has-switch .sidebar { top: var(--switch-h); height: calc(100vh - var(--swit
 .sw-sessions li { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--t-border); font-size: 13.5px; }
 .sw-sessions li:last-child { border-bottom: 0; }
 @media (max-width: 640px) {
-  .sw-trigger-label { display: none; }
-  .sw-trigger { padding: 0 8px; }
+  .sw-trigger-label, .sw-trigger-role { display: none; }
+  .sw-trigger { padding: 0 8px; min-width: 44px; justify-content: center; }
+  .sw-menu { position: fixed; left: 8px; right: 8px; top: calc(var(--switch-h) + var(--t-topbar, 56px) + 4px); min-width: 0; }
   .sw-banner { justify-content: space-between; font-size: 12.5px; }
 }
+/* The farm switcher never grows past its slot in a crowded top bar: it truncates instead of sliding under the icons. */
+.topbar .fs-trigger { max-width: min(260px, 100%); }

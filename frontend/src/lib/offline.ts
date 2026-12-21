@@ -7,6 +7,7 @@
  */
 import { useSyncExternalStore } from "react";
 import { api, newId } from "./api";
+import { switchStore } from "./switch";
 
 export type OpType = "mortality" | "birds" | "feed" | "water" | "environment" | "weight" | "cleaning" | "task_status" | "maintenance"
   | "daily_entry" | "issue_report" | "check_in" | "check_out";
@@ -23,14 +24,18 @@ export interface QueuedOp {
   attempts: number;
 }
 
-const KEY = "ovelo.syncQueue";
+// While an admin views as a role or is logged in as a user, records queue in this tab only, under their own key,
+// so nothing queued then is ever replayed under the admin's own account (or the reverse). Switching reloads the page.
+const SWITCHED = !!(switchStore.support() || switchStore.viewAs());
+const KEY = SWITCHED ? "ovelo.syncQueue.switched" : "ovelo.syncQueue";
+const store: Storage = SWITCHED ? sessionStorage : localStorage;
 let queue: QueuedOp[] = load();
 const listeners = new Set<() => void>();
 let flushing = false;
 
 function load(): QueuedOp[] {
   try {
-    const q = JSON.parse(localStorage.getItem(KEY) || "[]") as QueuedOp[];
+    const q = JSON.parse(store.getItem(KEY) || "[]") as QueuedOp[];
     const dayAgo = Date.now() - 86400_000;
     return q.filter((o) => o.status !== "synced" || new Date(o.created_at).getTime() > dayAgo);
   } catch {
@@ -39,7 +44,7 @@ function load(): QueuedOp[] {
 }
 
 function save() {
-  localStorage.setItem(KEY, JSON.stringify(queue));
+  store.setItem(KEY, JSON.stringify(queue));
   listeners.forEach((l) => l());
 }
 
